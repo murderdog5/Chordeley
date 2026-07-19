@@ -13,7 +13,7 @@ parse の4ステップに通し、QUAL/SEVENTH/EXT/ALT の分解結果を一覧�
   （実データでは sus4 / sus2 として正しく parse 段に来る前提）
 """
 
-from chord_parser import parse_suffix, parse_seventh, parse_ext_alt
+from chord_model.tokenize.py_file_archieve.chord_parser import parse_suffix, parse_seventh, parse_ext_alt
 
 
 def parse_suffix_full(suffix: str) -> dict:
