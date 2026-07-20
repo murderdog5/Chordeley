@@ -5,9 +5,11 @@ import json
 import os
 
 """
-songs.json
-vocab.json
-vocab_decoder.json
+最初の基本的なjsonを作るファイル
+
+songs.json　　　　　→楽曲ごとのコード進行
+vocab.json　　　　　→コードとトークン番号のキー
+vocab_decoder.json →キーとコードの対応
 """
 
 # --- データの読み込み・リスト化 ---
@@ -44,13 +46,13 @@ print("最頻トップ5:", counter.most_common(5))
 
 # token_to_id:({token:id})各トークンの対応ID番号
 
-special_tokens = ["<pad>", "<start>", "<unk>"]
+special_tokens = ["<pad>", "<start>", "<unk>", "<end>"]
 
 token_to_id = {}
 for tok in special_tokens:
     token_to_id[tok] = len(token_to_id)
 
-for chord, count in counter.most_common():   
+for chord, count in counter.most_common():
     token_to_id[chord] = len(token_to_id)
 
 # id_to_token:({id:token})逆
@@ -58,7 +60,7 @@ id_to_token = {i: tok for tok, i in token_to_id.items()}
 
 print("語彙サイズ:", len(token_to_id))
 
-output_dir = r"./chord_model/tokenize/output"
+output_dir = r"./output"
 os.makedirs(f"{output_dir}",exist_ok=True)
 with open(f"{output_dir}/songs.json", "w", encoding="utf-8") as f:
     json.dump(result, f)
