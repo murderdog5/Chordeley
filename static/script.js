@@ -2,11 +2,12 @@ let selectedRoot = null;
 let selectedQuality = "maj";
 let selectedTensions = []; 
 
-// ルート選択ボタン取得→リスト化
+let progression = [];
+// // ルート選択ボタン取得→リスト化
 const chord_btns = document.querySelectorAll(".chord-btn");
-// 選択時に
-// 1. .selectedクラスを追加して見た目を変更
-// 2. 変数selectedRootに選択したボタンの文字を代入
+// // 選択時に
+// // 1. .selectedクラスを追加して見た目を変更
+// // 2. 変数selectedRootに選択したボタンの文字を代入
 chord_btns.forEach(function(btn){
     btn.addEventListener("click",function(){
         chord_btns.forEach(function(i){i.classList.remove("selected")});
@@ -41,11 +42,18 @@ tension_btns.forEach(function(btn){
     });
 });
 
-let progression = [];
 
-const add_btn = document.querySelector(".add-btn");
-add_btn.addEventListener("click",function(){
-    if(!selectedRoot){
+//コード進行の追加
+//多分選択型にするので消える？
+
+const add_btn = document.querySelector(".add-btn");     
+/*↑↑↑　querySelectorはclassを取得するもの、では厳密にはなくて。。。　
+CSSと同じで.(なんちゃら)でクラス、#（なんちゃら）でid、（なんちゃら,buttonとか）でタグ取得できる*/
+add_btn.addEventListener("click",function(){            
+/* ↑↑↑ .addEventListener自体は、HTMLから取得した要素に元からついているメソッド。
+要素.addEventListener(イベント名, 実行する関数, オプション);で3つの引数をとる。
+[イベント名]されたとき、[実行する関数]を実行する。[オプション]で1回まで、みたいな設定ができる。*/
+    if(!selectedRoot){  //上の方で定義された、ボタンが押されたときに格納されるルート
         return
     }
     else{
@@ -67,15 +75,38 @@ save_btn.addEventListener("click",function(){
     fetch("http://localhost:8000/save", {
     method: "POST",                           // 「送る」操作
     headers: {"Content-Type": "application/json"}, // 「JSON形式で送ります」
-    body: JSON.stringify({                    // データをJSON文字列に変換
-        title: document.getElementById("title-input").value,
-        chords: document.getElementById("progression-display").textContent
+    body: JSON.stringify({
+    title: document.getElementById("title-input").value,
+    chords: document.getElementById("progression-display").textContent,
+    key_root: document.getElementById("key-input").value,
+    memo: document.getElementById("memo-input").value,
+    tags: document.getElementById("tags-input").value
     })
 })
-    .then(function() {
-        console.log("保存完了！");
+    .then(function (response) {
+        if (!response.ok) {
+            throw new Error("保存に失敗しました");
+        }
+
+        return response.json();
+    })
+    .then(function () {
         progression = [];
+
         document.getElementById("progression-display").textContent = "";
+        document.getElementById("title-input").value = "";
+        document.getElementById("key-input").value = "";
+        document.getElementById("memo-input").value = "";
+        document.getElementById("tags-input").value = "";
+
+        loadProgressions();
+
+        document.getElementById("edit-page").style.display = "none";
+        document.getElementById("home").style.display = "flex";
+    })
+    .catch(function (error) {
+        console.error(error);
+        alert("コード進行を保存できませんでした");
     });
 });
 
@@ -109,13 +140,16 @@ function loadProgressions(){
         });
 }
 
+document.getElementById("back-btn").addEventListener("click", function () {
+    document.getElementById("edit-page").style.display = "none";
+    document.getElementById("home").style.display = "flex";
+});
+
 loadProgressions();
-
-
-
 //進行追加ボタンが押されたとき、ページを遷移する
 document.getElementById("add").addEventListener("click",function(){
     document.getElementById("home").style.display = "none";
     document.getElementById("edit-page").style.display = "block";
 });
+
 

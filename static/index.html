@@ -32,60 +32,141 @@
             </div>
         </div>
     </div>
-    <div id ="edit-page" style="display:none;">
-        <div class = "container">
-            <div class = "panel">
-                <h2>進行にコードを追加</h2>
-                <div class="btn-grid">
-                    <button class = "chord-btn">C</button>
-                    <button class = "chord-btn">G</button>
-                    <button class = "chord-btn">D</button>
-                    <button class = "chord-btn">A</button>
-                    <button class = "chord-btn">E</button>
-                    <button class = "chord-btn">B</button>
-                    <button class = "chord-btn">F#</button>
-                    <button class = "chord-btn">Db</button>
-                    <button class = "chord-btn">Ab</button>
-                    <button class = "chord-btn">Eb</button>
-                    <button class = "chord-btn">Bb</button>
-                    <button class = "chord-btn">F</button>
-            </div>
-            <h2>コードの種類を選択</h2>
-            <div class="btn-grid">
-                <button class = "quality-btn">maj</button>
-                <button class = "quality-btn">min</button>
-                <button class = "quality-btn">7</button>
-                <button class = "quality-btn">maj7</button>
-                <button class = "quality-btn">min7</button>
-                <button class = "quality-btn">dim</button>
-                <button class = "quality-btn">aug</button>
-                <button class = "quality-btn">sus4</button>
-            </div>
-             <h2>テンション</h2>
-            <div class="btn-grid">
-                <button class = "tension-btn">9</button>
-                <button class = "tension-btn">11</button>
-                <button class = "tension-btn">13</button>
-                <button class = "tension-btn">b9</button>
-                <button class = "tension-btn">#9</button>
-                <button class = "tension-btn">#11</button>
-                <button class = "tension-btn">b13</button>
-            </div>
-            <button class = "add-btn">コードを追加</button>
-        </div>
-        <div class = "panel">
-            <h2>コード進行を保存</h2>
-            <div id = "progression-display">
-                <h2>現在の進行</h2>
-            </div>
-            <h2>タイトルを入力</h2>
-                <input type = "text" placeholder="タイトル" id="title-input">
-            <h2>メモ・備考</h2>
-                <textarea placeholder="メモ"></textarea>
 
-            <button class = "save-btn" id="save-btn" >進行を保存</button>
-        </div>
-        </div>
+    <!--コード進行編集画面-->
+    <div id ="edit-page" style="display:none;">
+        <!--画面上部-->
+        <header class="edit-header">
+            <button type="button" id="back-btn">←一覧へ戻る</button>
+        </header>
+
+        <!--作成画面全体-->
+        <main class="editor-layout">
+            <!--コード進行の組み立て欄-->
+            <section class="editor-main">
+                <!--現在のコード進行-->
+                <section class="progression-section">
+                    <h2>Current Progrssion</h2>         <!--ヘッダー-->
+
+                    <div id="progression-display">      <!--表示位置-->
+                    </div>
+
+                    <div class="progression-actions">   <!--ナニコレ-->
+                    <button type="button" id="undo-btn">1つ戻す</button>    <!--一つ消すボタン-->
+                    </div>
+                </section>
+
+                <!-- ルート音 -->
+                 <section class="chord-section">
+                    <h2>ルート音</h2>
+                    <div class="btn-grid root-grid">
+                        <button type="button" class="chord-btn">C</button>
+                        <button type="button" class="chord-btn">Db</button>
+                        <button type="button" class="chord-btn">D</button>
+                        <button type="button" class="chord-btn">Eb</button>
+                        <button type="button" class="chord-btn">E</button>
+                        <button type="button" class="chord-btn">F</button>
+                        <button type="button" class="chord-btn">F#</button>
+                        <button type="button" class="chord-btn">G</button>
+                        <button type="button" class="chord-btn">Ab</button>
+                        <button type="button" class="chord-btn">A</button>
+                        <button type="button" class="chord-btn">Bb</button>
+                        <button type="button" class="chord-btn">B</button>
+                    </div>
+                 </section>
+
+                <!-- コードの種類 -->
+                <section class="chord-section">
+                    <h2>コードの種類</h2>
+
+                    <div class="btn-grid quality-grid">
+                        <button type="button" class="quality-btn">maj</button>
+                        <button type="button" class="quality-btn">min</button>
+                        <button type="button" class="quality-btn">7</button>
+                        <button type="button" class="quality-btn">maj7</button>
+                        <button type="button" class="quality-btn">min7</button>
+                        <button type="button" class="quality-btn">dim</button>
+                        <button type="button" class="quality-btn">aug</button>
+                        <button type="button" class="quality-btn">sus4</button>
+                    </div>
+                </section>
+
+                <!-- テンション -->
+                <section class="chord-section">
+                    <h2>テンション</h2>
+
+                    <div class="btn-grid tension-grid">
+                        <button type="button" class="tension-btn">9</button>
+                        <button type="button" class="tension-btn">11</button>
+                        <button type="button" class="tension-btn">13</button>
+                        <button type="button" class="tension-btn">b9</button>
+                        <button type="button" class="tension-btn">#9</button>
+                        <button type="button" class="tension-btn">#11</button>
+                        <button type="button" class="tension-btn">b13</button>
+                    </div>
+                </section>
+                
+                <button type="button" class="add-btn">コードを追加</button>
+            </section>
+            
+            <!-- 右側：おすすめと保存欄 -->
+            <aside class="editor-side">
+
+            <!-- おすすめコード -->
+            <section class="recommendation-section">
+                <h2>おすすめコード</h2>
+
+                <div id="recommendation-list">
+                <p>コードを追加すると、ここに候補が表示されます。</p>
+                </div>
+            </section>
+
+            <!-- 保存情報 -->
+            <section class="save-section">
+                <h2>進行を保存</h2>
+
+                <div class="input-group">
+                <label for="title-input">タイトル</label>
+                <input
+                    type="text"
+                    id="title-input"
+                    placeholder="例：落ち着いたサビ"
+                />
+                </div>
+
+                <div class="input-group">
+                <label for="key-input">キー</label>
+                <input
+                    type="text"
+                    id="key-input"
+                    placeholder="例：C major"
+                />
+                </div>
+
+                <div class="input-group">
+                <label for="memo-input">メモ・備考</label>
+                <textarea
+                    id="memo-input"
+                    rows="5"
+                    placeholder="曲名、使用場面、感じた印象など"
+                ></textarea>
+                </div>
+
+                <div class="input-group">
+                <label for="tags-input">タグ</label>
+                <input
+                    type="text"
+                    id="tags-input"
+                    placeholder="例：明るい, サビ, ポップス"
+                />
+                </div>
+
+                <button type="button" class="save-btn" id="save-btn">
+                コード進行を保存
+                </button>
+            </section>
+            </aside>
+        </main>
     </div>
     <script src="script.js"></script>
   </body>
