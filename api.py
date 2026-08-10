@@ -2,7 +2,7 @@
 API　よくわからんが、サーバーがどうだの
 """
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import database as db
 from chord_model.recommender import recommend_next_chords
@@ -31,14 +31,33 @@ def get_progressions():
 # .postは送信などの干渉系処理
 @app.post("/save")
 def save_progression(data: dict):
-    db.add_progression(
+    progression_id = db.add_progression(
         data["title"],
         data["chords"],
         data.get("key_root", ""),
         data.get("memo", ""),
         data.get("tags", ""),
     )
-    return {"status": "ok"}
+    return {"status": "ok", "id": progression_id}
+
+@app.put("/progressions/{progression_id}")
+def update_progression(progression_id: int, data: dict):
+    updated = db.update_progression(
+        progression_id,
+        data["title"],
+        data["chords"],
+        data.get("key_root", ""),
+        data.get("memo", ""),
+        data.get("tags", ""),
+    )
+
+    if not updated:
+        raise HTTPException(
+            status_code=404,
+            detail="コード進行が見つかりません",
+        )
+
+    return {"status": "ok", "id": progression_id}
 
 @app.delete("/progressions/{progression_id}")
 def delete_progression(progression_id: int):

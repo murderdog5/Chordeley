@@ -74,11 +74,65 @@ h1{
     border-bottom: 1px solid rgba(67, 124, 110, 0.5);
     padding: 8px 16px;
 }
-.delete-btn{
+.action-buttons {
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: auto;
+    gap: 8px;
+}
+
+.edit-progression-btn,
+.delete-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 34px;
+    border-radius: 999px;
+
+    font-size: 14px;
+    cursor: pointer;
+
+    box-shadow: 0 3px 8px rgba(40, 80, 70, 0.12);
+    transition:
+        transform 150ms ease,
+        background-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+.edit-progression-btn {
+    padding: 0 14px;
+
+    border: 1px solid rgb(157, 205, 193);
+    background-color: rgb(231, 246, 242);
+    color: rgb(51, 112, 97);
+}
+
+.delete-btn {
+    width: 34px;
+    padding: 0;
+
+    border: 1px solid rgb(236, 184, 190);
+    background-color: rgb(255, 239, 241);
+}
+
+.edit-progression-btn:hover,
+.delete-btn:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 5px 12px rgba(40, 80, 70, 0.18);
+}
+
+.edit-progression-btn:hover {
+    background-color: rgb(211, 238, 231);
+}
+
+.delete-btn:hover {
+    background-color: rgb(255, 221, 225);
+}
+
+.edit-progression-btn:active,
+.delete-btn:active {
+    transform: translateY(0) scale(0.97);
 }
 /**/
 
@@ -179,27 +233,6 @@ h2 {
     color: rgba(220, 245, 238, 1);
 }
 
-.add-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 999px; 
-    padding: 8px 16px; 
-    background-color: rgba(220, 245, 238, 0.3);
-    border: 2px solid rgba(67, 124, 110, 0.5);
-    font-size: 25px;
-    font-family: "Times New Roman";
-    color: rgba(67, 124, 110, 1);
-    cursor: pointer;
-    transition: background-color 0.3s, color 0.3s, border 0.3s;
-}
-
-.add-btn:hover{
-    background-color:rgb(67, 124, 110, 1);
-    border: 2px solid rgb(65, 129, 112);
-    color: rgba(220, 245, 238, 1);
-}
-
 .save-btn {
     display: flex;
     align-items: center;
@@ -237,3 +270,453 @@ h2 {
 }
 
 
+/*=====位置指定型コードエディター=====*/
+
+/* 編集画面全体 */
+#edit-page {
+    min-height: 100vh;
+    background-color: rgb(247, 250, 249);
+}
+
+/* 画面上部の欄 */
+.edit-header {
+    display: flex;
+    align-items: center;
+    padding: 16px 24px;
+    background-color: white;
+    border-bottom: 1px solid rgb(210, 220, 217);
+}
+
+/* メインの表示欄全体 */
+.chord-stage {
+    margin: 24px;
+    background-color: white;
+    border: 2px solid rgba(67, 124, 110, 0.4);
+    border-radius: 24px;
+    overflow: hidden;
+}
+
+/* 上のタイトルとか、ズームとかのとこ */
+.stage-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-bottom: 1px solid rgb(220, 230, 227);
+    color: rgb(67, 124, 110);
+}
+
+/* 見た目はタイトル文字のまま、クリックすると編集できる */
+.editable-stage-title {
+    min-width: 120px;
+    max-width: calc(100% - 150px);
+    outline: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: text;
+    border-bottom: 1px solid transparent;
+}
+
+/* タイトルが空のときだけ案内の文字を表示する */
+.editable-stage-title:empty::before {
+    content: attr(data-placeholder);
+    color: inherit;
+    pointer-events: none;
+}
+
+/* 編集中であることを控えめな下線で示す */
+.editable-stage-title:focus {
+    border-bottom-color: rgba(67, 124, 110, 0.45);
+}
+
+/* ズームボタンの配置 */
+.zoom-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* ズームボタン */
+.zoom-controls button {
+    width: 36px;
+    height: 36px;
+    border: 1px solid rgb(67, 124, 110);
+    border-radius: 8px;
+    background-color: white;
+    color: rgb(67, 124, 110);
+    font-size: 22px;
+    cursor: pointer;
+}
+
+/* 中央のコード配置画面画面 */
+.chord-track {
+    /* 変数管理 
+    --chord-size: 円の大きさ
+    --track-gap: 要素間の隙間
+    --hover-scale: マウスオーバーの拡大率
+    --selected-scale: 選択時の拡大率
+    --insert-button-size: セル追加ボタンサイズ
+    */
+    --chord-size: 100px;
+    --track-gap: 14px;
+    --hover-scale: 1.1;     
+    --selected-scale: 1.2;
+    --insert-button-size: 34px;
+
+    /* 中身はこう並んでね～ */
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--track-gap);
+
+    /* 上下左右の余白 */
+    padding-block: calc(var(--chord-size));
+    padding-inline: 0;
+
+    overflow-x: auto;
+    /* 基本は瞬間移動だが、CSSを優先する */
+    scroll-behavior: auto;
+}
+
+/* 疑似要素、前後に<div>何かしらの要素</div>を加えているイメージ */
+.chord-track::before,.chord-track::after{
+    /* contentがないと::beforeと::afterは生成されない */
+    content:"";
+    /* flex: flex-grow flex-shrink flex-basis; */
+    flex:0 0 calc(50% - var(--chord-size) / 2 - var(--track-gap));
+}
+
+/* セル */
+.position-chord {
+    flex-shrink: 0;
+    width: var(--chord-size);
+    height: var(--chord-size);
+
+    border: 3px solid rgb(67, 124, 110);
+    border-radius: 50%;
+
+    background-color: white;
+    color: rgb(67, 124, 110);
+    
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    font-family: "Times New Roman";
+    font-size: 40px;
+    cursor: pointer;
+
+    text-align: center;
+    line-height: 1.05;
+    padding: 6px;
+    box-sizing: border-box;
+
+    position: relative;
+    z-index: 0;
+
+    /* 通常時の倍率 */
+    transform: scale(1);
+
+    /* 円の中心から拡大する */
+    transform-origin: center;
+
+    /* 大きさと色を滑らかに変化させる */
+    transition:
+        transform 170ms ease,
+        background-color 100ms ,
+        color 100ms ,
+        border-color 100ms ,
+        box-shadow 100ms ;
+}
+
+.chord-main-text {
+    display: block;
+    max-width: 100%;
+    white-space: nowrap;
+}
+
+.chord-tension-text {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+
+    font-size: 0.7em;
+    line-height: 1.05;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* セル：マウスオーバー */
+.position-chord:hover {
+    transform: scale(var(--hover-scale));
+}
+
+/* セル：選択中 */
+.position-chord.is-current {
+    /* 配置上の大きさは変えず、見た目だけ拡大 */
+    transform: scale(var(--selected-scale));
+
+    background-color: rgb(67, 124, 110);
+    color: white;
+    border-color: rgb(67, 124, 110);
+
+    box-shadow:0 8px 20px rgba(67, 124, 110, 0.25);
+
+    /* 拡大した円を手前に表示 */
+    z-index: 1;
+}
+
+/*  コードのまとめブロック
+    コード関係に加え、追加ボタン、ハイフンも格納 */
+
+.chord-segment {
+    display: flex;
+    align-items: center;
+    gap: var(--track-gap);
+
+    flex:0 0 auto;
+    min-width: 0;
+
+    overflow: visible;
+}
+
+/* === 削除 === */
+/* .chord-segment全体の削除時の挙動 */
+.chord-segment.is-removing{
+    animation:
+        close-chord-segment
+        700ms
+        cubic-bezier(0.16, 1, 0.3, 1)
+        forwards;
+}
+
+/* コード全体の横幅を閉じる */
+@keyframes close-chord-segment {
+    0% {
+        width: var(--remove-start-width);
+        flex-basis: var(--remove-start-width);
+        margin-left: 0;
+
+        transform: scale(1);
+    }
+
+    100% {
+        width: 0;
+        flex-basis: 0;
+        margin-left: calc(-1 * var(--track-gap));
+
+        transform: scale(0);
+    }
+}
+
+/* セルの配置スペースを管理する透明な外箱 */
+.cell-slot {
+    flex: 0 0 var(--chord-size);
+
+    width: var(--chord-size);
+    height: var(--chord-size);
+    min-width: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    position: relative;
+
+    /* 円を切り取らない */
+    overflow: visible;
+}
+
+/* 選択中セルの上に浮かぶ推薦欄 */
+.floating-recommendations {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 18px);
+    transform: translateX(-50%);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    z-index: 5;
+    pointer-events: auto;
+}
+
+/* 推薦コード1件分の小さい円 */
+.floating-recommendation-cell {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 4px;
+    box-sizing: border-box;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 2px solid rgb(126, 177, 164);
+    border-radius: 50%;
+    background-color: rgb(244, 252, 249);
+    color: rgb(51, 106, 92);
+
+    font-family: "Times New Roman";
+    font-size: 12px;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+
+    box-shadow: 0 6px 14px rgba(67, 124, 110, 0.18);
+    transition:
+        transform 140ms ease,
+        background-color 140ms ease,
+        box-shadow 140ms ease;
+    animation: show-recommendation-cell 180ms ease-out;
+}
+
+.floating-recommendation-cell:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.06);
+    background-color: rgb(226, 244, 238);
+    box-shadow: 0 8px 17px rgba(67, 124, 110, 0.24);
+}
+
+.floating-recommendation-cell:active:not(:disabled) {
+    transform: translateY(0) scale(0.96);
+}
+
+.floating-recommendation-cell:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.floating-recommendations.is-loading,
+.floating-recommendations.has-error {
+    min-width: 34px;
+    min-height: 26px;
+    padding: 2px 10px;
+
+    border: 1px solid rgb(179, 211, 203);
+    border-radius: 999px;
+    background-color: white;
+    color: rgb(67, 124, 110);
+
+    font-size: 13px;
+    box-shadow: 0 4px 10px rgba(67, 124, 110, 0.12);
+}
+
+.floating-recommendations.has-error {
+    color: rgb(165, 85, 85);
+}
+
+@keyframes show-recommendation-cell {
+    0% {
+        opacity: 0;
+        transform: translateY(6px) scale(0.85);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* 新しいセルの隙間を広げる */
+.cell-slot.is-inserting {
+    animation:
+        open-cell-space
+        700ms
+        cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 外箱の中にある円を同時に表示・拡大する */
+.cell-slot.is-inserting .position-chord {
+    animation:
+        reveal-inserted-cell
+        700ms
+        cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 外箱だけを横に広げる */
+@keyframes open-cell-space {
+    0% {
+        flex-basis: 0;
+        width: 0;
+    }
+
+    100% {
+        flex-basis: var(--chord-size);
+        width: var(--chord-size);
+    }
+}
+
+/* 円は真円を保ったまま拡大する */
+@keyframes reveal-inserted-cell {
+    0% {
+        opacity: 0;
+        transform: scale(0);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(var(--selected-scale));
+    }
+}
+/* セル追加ボタン */
+.insert-cell-btn {
+    /* サイズ指定 */
+    flex: 0 0 var(--insert-button-size);
+
+    width: var(--insert-button-size);
+    height: var(--insert-button-size);
+    padding: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 2px solid rgb(67, 124, 110);
+    border-radius: 6px;
+    background-color: white;
+
+    color: rgb(67, 124, 110);
+    font-size: 24px;
+    line-height: 1;
+
+    cursor: pointer;
+    position: relative;
+    z-index: 2;
+
+    transition:
+        background-color 150ms,
+        color 150ms;
+
+}
+.insert-cell-btn:hover {
+    background-color: rgb(67, 124, 110);
+    color: white;
+}
+
+/* 削除ボタン */
+#delete-cell-btn {
+    padding: 8px 14px;
+
+    border: 1px solid rgb(180, 80, 80);
+    border-radius: 6px;
+    background-color: white;
+
+    color: rgb(160, 60, 60);
+    cursor: pointer;
+
+    transition:
+        background-color 150ms,
+        color 150ms;
+}
+
+#delete-cell-btn:hover {
+    background-color: rgb(180, 80, 80);
+    color: white;
+}
