@@ -1,85 +1,240 @@
 let selectedRoot = null;
-let selectedQuality = "maj";
+let selectedThird = "maj";
+let selectedFifth = "perfect";
+let selectedSeventh = "none";
 let selectedTensions = []; 
 
 // 進行記録リスト（現在ダミーデータ配置）
 let progression = [
-    { root: "C", quality: "maj", tensions: [] },
-    { root: "F", quality: "maj", tensions: [] },
-    { root: "G", quality: "7", tensions: [] },
-    { root: "C", quality: "maj", tensions: [] },
-    { root: "A", quality: "min", tensions: [] }
+    { root: "C", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
+    { root: "F", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
+    { root: "G", third: "maj", fifth: "perfect", seventh: "min7", tensions: [] },
+    { root: "C", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
+    { root: "A", third: "min", fifth: "perfect", seventh: "none", tensions: [] }
 ];
 // ===== コード編集欄の取得 =====
 const root_select = document.getElementById("root-select");
-const quality_select = document.getElementById("quality-select");
+const third_select = document.getElementById("third-select");
+const fifth_select = document.getElementById("fifth-select");
+const seventh_select = document.getElementById("seventh-select");
 const tension_checkboxes = document.querySelectorAll(".tension-checkbox");
 const tension_summary = document.getElementById("tension-summary");
+const model_select = document.getElementById("model-select");
+const gamma_slider = document.getElementById("gamma-slider");
+const gamma_value = document.getElementById("gamma-value");
+const recommend_root_select = document.getElementById("recommend-root-select");
+const shuffle_recommend_button = document.getElementById("shuffle-recommend-btn");
+const slot_choice_selects = [root_select, third_select, fifth_select, seventh_select];
 
 // どの入力項目が変わっても、選択中セルを即座に更新する
 root_select.addEventListener("change", updateSelectedChordFromControls);
-quality_select.addEventListener("change", updateSelectedChordFromControls);
+third_select.addEventListener("change", updateSelectedChordFromControls);
+fifth_select.addEventListener("change", updateSelectedChordFromControls);
+seventh_select.addEventListener("change", updateSelectedChordFromControls);
 
 tension_checkboxes.forEach(function(checkbox) {
     checkbox.addEventListener("change", updateSelectedChordFromControls);
 });
 
+model_select.addEventListener("change", loadRecommendations);
+recommend_root_select.addEventListener("change", loadRecommendations);
+gamma_slider.addEventListener("input", function() {
+    gamma_value.textContent = `${Math.round(Number(gamma_slider.value) * 100)}%`;
+    loadRecommendations();
+});
 
-// モデルに入れるためのメジャー表記と半音記号の変換
-function toModelChord(root, quality){
-    let modelRoot = root.replace("#","s");
+if (shuffle_recommend_button) {
+    shuffle_recommend_button.addEventListener("click", function() {
+        loadRecommendations({
+            startRank: 1,
+            endRank: recommendationEndRankForAdventure(),
+            displayCount: 3,
+            shuffle: true
+        });
+    });
+}
 
-    if (quality === "maj") {
-        return modelRoot;
+
+function syncSelectChoiceButtons(select) {
+    const group = select.nextElementSibling;
+    if (!group || !group.classList.contains("single-choice-group")) {
+        return;
     }
 
-    return modelRoot+quality;
+    group.querySelectorAll("button").forEach(function(button) {
+        button.classList.toggle("is-selected", button.dataset.value === select.value);
+    });
+}
+
+function enhanceSelectAsSingleChoice(select) {
+    const group = document.createElement("div");
+    group.classList.add("single-choice-group");
+
+    Array.from(select.options).forEach(function(option) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.value = option.value;
+        button.textContent = option.textContent;
+        button.addEventListener("click", function() {
+            if (select.value === option.value) {
+                return;
+            }
+            select.value = option.value;
+            syncSelectChoiceButtons(select);
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        group.appendChild(button);
+    });
+
+    select.classList.add("native-select-hidden");
+    select.insertAdjacentElement("afterend", group);
+    select.addEventListener("change", function() {
+        syncSelectChoiceButtons(select);
+    });
+    syncSelectChoiceButtons(select);
+}
+
+slot_choice_selects.forEach(enhanceSelectAsSingleChoice);
+
+function syncTensionChoiceButtons() {
+    tension_checkboxes.forEach(function(checkbox) {
+        const label = checkbox.closest("label");
+        if (label) {
+            label.classList.toggle("is-selected", checkbox.checked);
+        }
+    });
+}
+
+function isBlankChord(chord) {
+    const normalizedChord = normalizeChord(chord);
+    return !normalizedChord.root && normalizedChord.tensions.length === 0;
+}
+
+function blankChord() {
+    return {
+        root: "",
+        third: "maj",
+        fifth: "perfect",
+        seventh: "none",
+        tensions: []
+    };
+}
+
+function chordFromLegacyQuality(root, quality, tensions = []) {
+    const tensionList = Array.isArray(tensions) ? [...tensions] : [];
+    let third = "maj";
+    let fifth = "perfect";
+    let seventh = "none";
+
+    if (quality === "min") {
+        third = "min";
+    }
+    else if (quality === "7") {
+        seventh = "min7";
+    }
+    else if (quality === "maj7") {
+        seventh = "maj7";
+    }
+    else if (quality === "min7") {
+        third = "min";
+        seventh = "min7";
+    }
+    else if (quality === "dim") {
+        third = "min";
+        fifth = "dim";
+    }
+    else if (quality === "aug") {
+        fifth = "aug";
+    }
+    else if (quality === "sus2") {
+        third = "sus2";
+    }
+    else if (quality === "7sus2") {
+        third = "sus2";
+        seventh = "min7";
+    }
+    else if (quality === "sus4") {
+        third = "sus4";
+    }
+    else if (quality === "7sus4") {
+        third = "sus4";
+        seventh = "min7";
+    }
+    else if (quality === "no3d") {
+        third = "no3d";
+    }
+
+    return normalizeChord({
+        root: root || "",
+        third: third,
+        fifth: fifth,
+        seventh: seventh,
+        tensions: tensionList
+    });
+}
+
+function normalizeChord(chord) {
+    if (!chord) {
+        return blankChord();
+    }
+
+    if (chord.third === undefined || chord.fifth === undefined || chord.seventh === undefined) {
+        return chordFromLegacyQuality(
+            chord.root || "",
+            chord.quality || "maj",
+            chord.tensions || []
+        );
+    }
+
+    let fifth = chord.fifth || "perfect";
+    const tensions = Array.isArray(chord.tensions)
+        ? chord.tensions.map(String).filter(Boolean)
+        : [];
+    const normalizedTensions = [];
+
+    tensions.forEach(function(tension) {
+        if (tension === "b5") {
+            fifth = "dim";
+            return;
+        }
+        if (tension === "#5") {
+            fifth = "aug";
+            return;
+        }
+        if (!normalizedTensions.includes(tension)) {
+            normalizedTensions.push(tension);
+        }
+    });
+
+    return {
+        root: chord.root || "",
+        third: chord.third || "maj",
+        fifth: fifth,
+        seventh: chord.seventh === "7" || chord.seventh === "dom7"
+            ? "min7"
+            : chord.seventh || "none",
+        tensions: canonicalUiTensions(normalizedTensions)
+    };
 }
 
 // モデルのコード文字列を、現在の編集データ形式へ変換する
-function fromModelChord(modelChord) {
+function legacyFromModelChord(modelChord) {
     if (!/^[A-G]/.test(modelChord)) {
         return null;
     }
 
-    const qualityBySuffix = {
-        "": "maj",
-        "maj": "maj",
-        "min": "min",
-        "7": "7",
-        "maj7": "maj7",
-        "min7": "min7",
-        "dim": "dim",
-        "aug": "aug",
-        "sus4": "sus4"
-    };
-
-    function hasSupportedSuffix(suffix) {
-        return Object.prototype.hasOwnProperty.call(
-            qualityBySuffix,
-            suffix
-        );
-    }
-
     let root = modelChord[0];
     let suffix = modelChord.slice(1);
+    const accidental = modelChord[1];
+    /*
 
-    // まずナチュラル音として解釈する。
-    // 解釈できなければ、2文字目のs・bを臨時記号として扱う。
-    if (!hasSupportedSuffix(suffix)) {
-        const accidental = modelChord[1];
-        const accidentalSuffix = modelChord.slice(2);
-
-        if (
-            (accidental === "s" || accidental === "b") &&
-            hasSupportedSuffix(accidentalSuffix)
-        ) {
-            root += accidental === "s" ? "#" : "b";
-            suffix = accidentalSuffix;
-        }
-        else {
-            return null;
-        }
+    // 2文字目のs・bを臨時記号として扱う。
+    const accidental = modelChord[1];
+    */
+    const isSharpRoot = accidental === "s" && !modelChord.startsWith(`${root}sus`);
+    if (isSharpRoot || accidental === "b") {
+        root += accidental === "s" ? "#" : "b";
+        suffix = modelChord.slice(2);
     }
 
     // モデルの異名同音表記を、現在のルート選択肢へ合わせる
@@ -97,34 +252,577 @@ function fromModelChord(modelChord) {
 
     root = rootAliases[root] || root;
 
+    let quality = "maj";
+    let rest = suffix;
+    let matchedQualityPrefix = "";
+
+    const qualityPatterns = [
+        ["min7", "min7"],
+        ["maj7", "maj7"],
+        ["sus2", "sus2"],
+        ["sus4", "sus4"],
+        ["no3d", "no3d"],
+        ["dim", "dim"],
+        ["aug", "aug"],
+        ["min", "min"],
+        ["maj", "maj"],
+        ["7", "7"]
+    ];
+
+    for (const pattern of qualityPatterns) {
+        const suffixText = pattern[0];
+        const qualityText = pattern[1];
+
+        if (rest.startsWith(suffixText)) {
+            quality = qualityText;
+            matchedQualityPrefix = suffixText;
+            rest = rest.slice(suffixText.length);
+            break;
+        }
+    }
+
+    const hasAddPrefix = rest.startsWith("add");
+    if (hasAddPrefix) {
+        rest = rest.slice(3);
+    }
+
+    if (
+        quality === "maj" &&
+        matchedQualityPrefix === "maj" &&
+        !hasAddPrefix &&
+        /^[0-9bs#]/.test(rest)
+    ) {
+        quality = "maj7";
+    }
+    else if (quality === "maj" && !hasAddPrefix && /^[0-9bs#]/.test(rest)) {
+        quality = "7";
+    }
+    if (quality === "min" && !hasAddPrefix && /^[0-9bs#]/.test(rest)) {
+        quality = "min7";
+    }
+
+    const tensions = [];
+    const tensionPatterns = [
+        ["13b5", "13"],
+        ["13s11", "13"],
+        ["13#11", "13"],
+        ["9s11", "9"],
+        ["9#11", "9"],
+        ["9s5", "9"],
+        ["9#5", "9"],
+        ["11s5", "11"],
+        ["11#5", "11"],
+        ["13b", "b13"],
+        ["b13", "b13"],
+        ["11s", "#11"],
+        ["s11", "#11"],
+        ["#11", "#11"],
+        ["s9", "#9"],
+        ["9s", "#9"],
+        ["#9", "#9"],
+        ["b9", "b9"],
+        ["s5", "#5"],
+        ["5s", "#5"],
+        ["#5", "#5"],
+        ["b5", "b5"],
+        ["13", "13"],
+        ["11", "11"],
+        ["9", "9"],
+        ["6", "13"]
+    ];
+
+    let safety = 0;
+    while (rest.length > 0 && safety < 12) {
+        safety += 1;
+        const matched = tensionPatterns.find(function(pattern) {
+            return rest.startsWith(pattern[0]);
+        });
+
+        if (!matched) {
+            return null;
+        }
+
+        tensions.push(matched[1]);
+        rest = rest.slice(matched[0].length);
+    }
+
     return {
         root: root,
-        quality: qualityBySuffix[suffix],
-        tensions: []
+        quality: quality,
+        tensions: tensions
     };
 }
 
 
 // ===== コードをjson形式から表示用文字列へ変換 =====
-function formatChord(chord){
-    let chordText = chord.root;
-    let displayQuality = chord.quality;
+function uiTensionSet(tensions = []) {
+    return new Set(tensions.map(function(tension) {
+        return String(tension);
+    }));
+}
 
-    if (displayQuality === "min") {
-        displayQuality = "m";
+function modelDominantExtension(tensionSet) {
+    const extensionTensions = new Set([...tensionSet].filter(function(tension) {
+        return tension !== "b5" && tension !== "#5";
+    }));
+    const fifthSuffix = tensionSet.has("b5")
+        ? "b5"
+        : tensionSet.has("#5")
+            ? "#5"
+            : "";
+
+    if (extensionTensions.has("13") && extensionTensions.has("b9")) {
+        return `13b9${fifthSuffix}`;
+    }
+    if (extensionTensions.has("b13")) {
+        return `13b${fifthSuffix}`;
+    }
+    if (extensionTensions.has("13")) {
+        return `13${fifthSuffix}`;
+    }
+    if (extensionTensions.has("#11")) {
+        return `11s${fifthSuffix}`;
+    }
+    if (extensionTensions.has("11")) {
+        return `11${fifthSuffix}`;
+    }
+    if (extensionTensions.has("#9")) {
+        return `7s9${fifthSuffix}`;
+    }
+    if (extensionTensions.has("b9")) {
+        return `7b9${fifthSuffix}`;
+    }
+    if (extensionTensions.has("9")) {
+        return `9${fifthSuffix}`;
+    }
+    return `7${fifthSuffix}`;
+}
+
+function modelPlainExtension(prefix, tensionSet) {
+    const extensionTensions = new Set([...tensionSet].filter(function(tension) {
+        return tension !== "b5" && tension !== "#5";
+    }));
+    const fifthSuffix = tensionSet.has("b5")
+        ? "b5"
+        : tensionSet.has("#5")
+            ? "#5"
+            : "";
+
+    if (extensionTensions.has("11") && extensionTensions.has("b13")) {
+        return `${prefix}1113b${fifthSuffix}`;
+    }
+    if (extensionTensions.has("13") && extensionTensions.has("#11")) {
+        return `${prefix}1311s${fifthSuffix}`;
+    }
+    if (extensionTensions.has("9") && extensionTensions.has("#11")) {
+        return `${prefix}911s${fifthSuffix}`;
+    }
+    if (extensionTensions.has("b13")) {
+        return `${prefix}13b${fifthSuffix}`;
+    }
+    if (extensionTensions.has("13")) {
+        return `${prefix}13${fifthSuffix}`;
+    }
+    if (extensionTensions.has("11") || extensionTensions.has("#11")) {
+        return extensionTensions.has("11") ? `${prefix}11${fifthSuffix}` : `${prefix}11s${fifthSuffix}`;
+    }
+    if (extensionTensions.has("9")) {
+        return `${prefix}9${fifthSuffix}`;
+    }
+    if (extensionTensions.has("#9")) {
+        return `${prefix}#9${fifthSuffix}`;
+    }
+    if (extensionTensions.has("b9")) {
+        return `${prefix}b9${fifthSuffix}`;
+    }
+    return `${prefix}${fifthSuffix}`;
+}
+
+function tensionModelLabel(tension) {
+    if (tension === "#9") {
+        return "#9";
+    }
+    if (tension === "#11") {
+        return "#11";
+    }
+    return tension;
+}
+
+function chordLabelFromParts(chordInput, useModelRoot = true) {
+    const chord = normalizeChord(chordInput);
+    if (!chord.root) {
+        return "";
     }
 
-    // メジャーコードを「Cmaj」ではなく、「C」と表示
-    if (chord.quality !== "maj"){
-        chordText += displayQuality;
+    const root = useModelRoot ? chord.root.replace("#", "s") : chord.root;
+    const third = chord.third;
+    const fifth = chord.fifth;
+    const seventh = chord.seventh;
+    const tensions = canonicalUiTensions(chord.tensions || []);
+    const tensionText = tensions.map(tensionModelLabel).join("");
+    const singleTension = tensions.length === 1 ? tensions[0] : null;
+    const naturalSingleTension = singleTension !== null && ["9", "11", "13"].includes(singleTension);
+    const naturalTensions = tensions.filter(function(tension) {
+        return ["9", "11", "13"].includes(tension);
+    });
+    const primaryNaturalTension = naturalTensions.sort(function(left, right) {
+        return {"9": 0, "11": 1, "13": 2}[right] - {"9": 0, "11": 1, "13": 2}[left];
+    })[0] || null;
+    const remainingTensionText = primaryNaturalTension === null
+        ? tensionText
+        : tensions
+            .filter(function(tension) {
+                return tension !== primaryNaturalTension;
+            })
+            .map(tensionModelLabel)
+            .join("");
+    const fifthSuffix = fifth === "dim" ? "b5" : fifth === "aug" ? "#5" : "";
+    const qualityText = third === "maj" ? "" : third;
+
+    if (third === "min" && fifth === "dim" && seventh === "none" && tensions.length === 0) {
+        return root + "dim";
+    }
+    if (third === "min" && fifth === "dim" && seventh === "none" && tensions.length === 1 && singleTension === "13") {
+        return root + "dim7";
+    }
+    if (third === "maj" && fifth === "aug" && seventh === "none" && tensions.length === 0) {
+        return root + "aug";
+    }
+
+    if (third === "sus2" || third === "sus4") {
+        if (tensions.length === 0) {
+            if (seventh === "none") {
+                return root + third + fifthSuffix;
+            }
+            if (seventh === "min7") {
+                return root + "7" + third + fifthSuffix;
+            }
+            return root + third + "maj7" + fifthSuffix;
+        }
+        if (seventh === "none") {
+            return root + third + "add" + tensionText + fifthSuffix;
+        }
+        if (seventh === "min7") {
+            return root + "7" + third + "add" + tensionText + fifthSuffix;
+        }
+        return root + third + "maj7" + tensionText + fifthSuffix;
+    }
+
+    if (tensions.length === 0) {
+        if (seventh === "none") {
+            if (third === "maj" && fifthSuffix) {
+                return root + "add" + fifthSuffix;
+            }
+            return root + qualityText + fifthSuffix;
+        }
+        if (seventh === "min7") {
+            return root + qualityText + "7" + fifthSuffix;
+        }
+        return root + qualityText + "maj7" + fifthSuffix;
+    }
+
+    if (seventh === "none") {
+        if (tensions.length === 1 && singleTension === "13" && fifth === "perfect") {
+            return root + qualityText + "6";
+        }
+        return root + qualityText + "add" + tensionText + fifthSuffix;
+    }
+    if (seventh === "min7") {
+        if (primaryNaturalTension !== null && third !== "sus2" && third !== "sus4") {
+            return root + qualityText + primaryNaturalTension + remainingTensionText + fifthSuffix;
+        }
+        if (tensions.length === 1 && naturalSingleTension && fifth === "perfect") {
+            return root + qualityText + singleTension;
+        }
+        return root + qualityText + "7" + tensionText + fifthSuffix;
+    }
+    if (primaryNaturalTension !== null && third !== "sus2" && third !== "sus4") {
+        return root + qualityText + "maj" + primaryNaturalTension + remainingTensionText + fifthSuffix;
+    }
+    if (tensions.length === 1 && naturalSingleTension && fifth === "perfect") {
+        return root + qualityText + "maj" + singleTension;
+    }
+    return root + qualityText + "maj7" + tensionText + fifthSuffix;
+}
+
+function toModelChord(chordOrRoot, third = "maj", fifth = "perfect", seventh = "none", tensions = []) {
+    if (typeof chordOrRoot === "object") {
+        return chordLabelFromParts(chordOrRoot, true);
+    }
+    return chordLabelFromParts({
+        root: chordOrRoot,
+        third: third,
+        fifth: fifth,
+        seventh: seventh,
+        tensions: tensions
+    }, true);
+}
+
+function canonicalUiTensions(tensions) {
+    const order = {
+        "9": 0,
+        "11": 1,
+        "13": 2,
+        "b9": 3,
+        "#9": 4,
+        "b5": 5,
+        "#5": 6,
+        "#11": 7,
+        "b13": 8
     };
-    
 
-    if (chord.tensions.length > 0) {
-        chordText +=`(${chord.tensions.join(",")})`;
+    return [...new Set(tensions)].sort(function(left, right) {
+        return (order[left] ?? 99) - (order[right] ?? 99);
+    });
+}
+
+function parseModelTensions(rest) {
+    const tensions = [];
+    let remaining = rest.startsWith("add") ? rest.slice(3) : rest;
+    const tensionPatterns = [
+        ["13b5", ["13", "b5"]],
+        ["13s11", ["13", "#11"]],
+        ["13#11", ["13", "#11"]],
+        ["9s11", ["9", "#11"]],
+        ["9#11", ["9", "#11"]],
+        ["9s5", ["9", "#5"]],
+        ["9#5", ["9", "#5"]],
+        ["11s5", ["11", "#5"]],
+        ["11#5", ["11", "#5"]],
+        ["13b9", ["13", "b9"]],
+        ["13b", ["b13"]],
+        ["b13", ["b13"]],
+        ["11s", ["#11"]],
+        ["s11", ["#11"]],
+        ["#11", ["#11"]],
+        ["s9", ["#9"]],
+        ["9s", ["#9"]],
+        ["#9", ["#9"]],
+        ["b9", ["b9"]],
+        ["s5", ["#5"]],
+        ["5s", ["#5"]],
+        ["#5", ["#5"]],
+        ["b5", ["b5"]],
+        ["13", ["13"]],
+        ["11", ["11"]],
+        ["9", ["9"]],
+        ["6", ["13"]]
+    ];
+
+    let safety = 0;
+    while (remaining.length > 0 && safety < 12) {
+        safety += 1;
+        const matched = tensionPatterns.find(function(pattern) {
+            return remaining.startsWith(pattern[0]);
+        });
+
+        if (!matched) {
+            return null;
+        }
+
+        tensions.push(...matched[1]);
+        remaining = remaining.slice(matched[0].length);
     }
 
-    return chordText;
+    return remaining.length === 0 ? canonicalUiTensions(tensions) : null;
+}
+
+function parseModelSuffix(suffix) {
+    function parsedSlots(third, fifth, seventh, rest, initialTensions = []) {
+        const tensions = parseModelTensions(rest);
+        if (tensions === null) {
+            return null;
+        }
+        return normalizeChord({
+            root: "",
+            third: third,
+            fifth: fifth,
+            seventh: seventh,
+            tensions: [...initialTensions, ...tensions]
+        });
+    }
+
+    if (suffix.startsWith("maj7sus2")) {
+        return parsedSlots("sus2", "perfect", "maj7", suffix.slice(8));
+    }
+    if (suffix.startsWith("maj7sus4")) {
+        return parsedSlots("sus4", "perfect", "maj7", suffix.slice(8));
+    }
+    if (suffix.startsWith("7sus2")) {
+        return parsedSlots("sus2", "perfect", "min7", suffix.slice(5));
+    }
+    if (suffix.startsWith("7sus4")) {
+        return parsedSlots("sus4", "perfect", "min7", suffix.slice(5));
+    }
+    if (suffix.startsWith("dim7")) {
+        return parsedSlots("min", "dim", "none", suffix.slice(4), ["13"]);
+    }
+    if (suffix === "6") {
+        return parsedSlots("maj", "perfect", "none", "", ["13"]);
+    }
+    if (suffix.startsWith("minmaj7")) {
+        return parsedSlots("min", "perfect", "maj7", suffix.slice(7));
+    }
+    if (suffix.startsWith("mmaj7")) {
+        return parsedSlots("min", "perfect", "maj7", suffix.slice(5));
+    }
+    if (suffix.startsWith("minmaj")) {
+        return parsedSlots("min", "perfect", "maj7", suffix.slice(6));
+    }
+    if (suffix.startsWith("mmaj")) {
+        return parsedSlots("min", "perfect", "maj7", suffix.slice(4));
+    }
+
+    let third = "maj";
+    let fifth = "perfect";
+    let seventh = "none";
+    let rest = suffix;
+    let matchedQualityPrefix = "";
+    const qualityPatterns = [
+        ["min7", {third: "min", fifth: "perfect", seventh: "min7"}],
+        ["m7", {third: "min", fifth: "perfect", seventh: "min7"}],
+        ["maj7", {third: "maj", fifth: "perfect", seventh: "maj7"}],
+        ["sus2", {third: "sus2", fifth: "perfect", seventh: "none"}],
+        ["sus4", {third: "sus4", fifth: "perfect", seventh: "none"}],
+        ["no3rd", {third: "no3d", fifth: "perfect", seventh: "none"}],
+        ["no3d", {third: "no3d", fifth: "perfect", seventh: "none"}],
+        ["dim", {third: "min", fifth: "dim", seventh: "none"}],
+        ["aug", {third: "maj", fifth: "aug", seventh: "none"}],
+        ["min", {third: "min", fifth: "perfect", seventh: "none"}],
+        ["maj", {third: "maj", fifth: "perfect", seventh: "none"}],
+        ["m", {third: "min", fifth: "perfect", seventh: "none"}],
+        ["7", {third: "maj", fifth: "perfect", seventh: "min7"}]
+    ];
+
+    for (const pattern of qualityPatterns) {
+        const suffixText = pattern[0];
+        const slots = pattern[1];
+
+        if (rest.startsWith(suffixText)) {
+            third = slots.third;
+            fifth = slots.fifth;
+            seventh = slots.seventh;
+            matchedQualityPrefix = suffixText;
+            rest = rest.slice(suffixText.length);
+            break;
+        }
+    }
+
+    const hasAddPrefix = rest.startsWith("add");
+    if (hasAddPrefix) {
+        rest = rest.slice(3);
+    }
+
+    if (!hasAddPrefix && rest === "6" && (third === "maj" || third === "min") && seventh === "none") {
+        return parsedSlots(third, fifth, seventh, "", ["13"]);
+    }
+
+    if (
+        third === "maj" &&
+        seventh === "none" &&
+        matchedQualityPrefix === "maj" &&
+        !hasAddPrefix &&
+        /^[0-9bs#]/.test(rest)
+    ) {
+        seventh = "maj7";
+    }
+    else if (third === "maj" && seventh === "none" && !hasAddPrefix && /^[0-9bs#]/.test(rest)) {
+        seventh = "min7";
+    }
+    if (third === "min" && fifth === "perfect" && seventh === "none" && !hasAddPrefix && /^[0-9bs#]/.test(rest)) {
+        seventh = "min7";
+    }
+    if ((third === "sus2" || third === "sus4") && seventh === "none" && rest.startsWith("maj7")) {
+        seventh = "maj7";
+        rest = rest.slice(4);
+    }
+    else if ((third === "sus2" || third === "sus4") && seventh === "none" && rest.startsWith("7")) {
+        seventh = "min7";
+        rest = rest.slice(1);
+    }
+
+    const tensions = parseModelTensions(rest);
+    if (tensions === null) {
+        return null;
+    }
+
+    return {
+        third: third,
+        fifth: fifth,
+        seventh: seventh,
+        tensions: tensions
+    };
+}
+
+function fromModelChord(modelChord) {
+    const token = String(modelChord || "").trim();
+    if (!/^[A-G]/.test(token)) {
+        return null;
+    }
+
+    const rootAliases = {
+        "C#": "Db",
+        "D#": "Eb",
+        "G#": "Ab",
+        "A#": "Bb",
+        "Gb": "F#",
+        "E#": "F",
+        "B#": "C",
+        "Fb": "E",
+        "Cb": "B"
+    };
+
+    let root = token[0];
+    let parsed = parseModelSuffix(token.slice(1));
+
+    if (parsed === null) {
+        const accidental = token[1];
+        if (accidental === "s" || accidental === "b") {
+            root += accidental === "s" ? "#" : "b";
+            parsed = parseModelSuffix(token.slice(2));
+        }
+    }
+
+    if (parsed === null) {
+        return null;
+    }
+
+    root = rootAliases[root] || root;
+
+    return normalizeChord({
+        root: root,
+        third: parsed.third,
+        fifth: parsed.fifth,
+        seventh: parsed.seventh,
+        tensions: parsed.tensions
+    });
+}
+
+function formatChord(chord){
+    const displayLabel = chordLabelFromParts(chord, false);
+    return displayLabel
+        .replace("no3d", "no3rd")
+        .replace("min", "m");
+}
+
+function splitChordDisplayLabel(chord) {
+    const normalizedChord = normalizeChord(chord);
+    const label = formatChord(normalizedChord);
+    const root = normalizedChord.root || "";
+
+    if (!root || label.length < 7 || !label.startsWith(root)) {
+        return {
+            label: label,
+            root: null,
+            suffix: null
+        };
+    }
+
+    return {
+        label: label,
+        root: root,
+        suffix: label.slice(root.length)
+    };
 }
 
 // コード配列を一覧表示用の文字列へ変換する
@@ -141,37 +839,73 @@ function formatProgression(chords) {
 function setChordCellContent(button, chord) {
     button.textContent = "";
 
+    const display = splitChordDisplayLabel(chord);
     const mainText = document.createElement("span");
     mainText.classList.add("chord-main-text");
-    mainText.textContent = formatChord({
-        root: chord.root,
-        quality: chord.quality,
-        tensions: []
-    });
-    button.appendChild(mainText);
 
-    if (chord.tensions.length > 0) {
-        const tensionText = document.createElement("span");
-        tensionText.classList.add("chord-tension-text");
-        tensionText.textContent = `(${chord.tensions.join(",")})`;
-        button.appendChild(tensionText);
+    function createChordLine(className, text) {
+        const line = document.createElement("span");
+        const lineText = document.createElement("span");
+
+        line.classList.add(className);
+        lineText.classList.add("chord-line-text");
+        lineText.textContent = text;
+        line.appendChild(lineText);
+
+        return line;
     }
+
+    if (display.root !== null && display.suffix) {
+        mainText.classList.add("is-split");
+
+        mainText.appendChild(createChordLine("chord-root-text", display.root));
+        mainText.appendChild(createChordLine("chord-suffix-text", display.suffix));
+    }
+    else {
+        mainText.textContent = display.label;
+    }
+
+    button.appendChild(mainText);
 }
 
 // 文字調性
 function fitChordText(button) {
-    let fontSize = 26;
+    let fontSize = 40;
 
     button.style.fontSize = `${fontSize}px`;
 
-    // 文字が円からはみ出している間、1pxずつ縮小
-    while (
-        (
+    function textDoesNotFit() {
+        const mainText = button.querySelector(".chord-main-text");
+        const lineTexts = button.querySelectorAll(".chord-line-text");
+
+        if (!button.clientWidth || !button.clientHeight || !mainText) {
+            return false;
+        }
+
+        const availableWidth = button.clientWidth;
+        const availableHeight = button.clientHeight;
+
+        if (
+            mainText.scrollWidth > availableWidth ||
+            mainText.scrollHeight > availableHeight ||
             button.scrollWidth > button.clientWidth ||
             button.scrollHeight > button.clientHeight
-        ) &&
-        fontSize > 11
-    ) {
+        ) {
+            return true;
+        }
+
+        return Array.from(lineTexts).some(function(lineText) {
+            const parentLine = lineText.parentElement;
+            return (
+                parentLine &&
+                parentLine.clientWidth > 0 &&
+                lineText.scrollWidth > parentLine.clientWidth
+            );
+        });
+    }
+
+    // セル内の各行がはみ出している間、1pxずつ縮小
+    while (textDoesNotFit() && fontSize > 11) {
         fontSize -= 1;
         button.style.fontSize = `${fontSize}px`;
     }
@@ -179,19 +913,23 @@ function fitChordText(button) {
 
 // テンション欄の見出しを、現在の選択内容に合わせる
 function updateTensionSummary() {
+    syncTensionChoiceButtons();
+
     if (selectedTensions.length === 0) {
-        tension_summary.textContent = "テンション：なし";
+        tension_summary.textContent = "Tension: none";
         return;
     }
 
     tension_summary.textContent =
-        `テンション：${selectedTensions.join(", ")}`;
+        `Tension: ${selectedTensions.join(", ")}`;
 }
 
 // 編集欄の内容を、選択中セルとprogressionへ即座に反映する
 function updateSelectedChordFromControls() {
     selectedRoot = root_select.value;
-    selectedQuality = quality_select.value;
+    selectedThird = third_select.value;
+    selectedFifth = fifth_select.value;
+    selectedSeventh = seventh_select.value;
     selectedTensions = [];
 
     tension_checkboxes.forEach(function(checkbox) {
@@ -202,17 +940,19 @@ function updateSelectedChordFromControls() {
 
     const editedChord = {
         root: selectedRoot,
-        quality: selectedQuality,
+        third: selectedThird,
+        fifth: selectedFifth,
+        seventh: selectedSeventh,
         tensions: [...selectedTensions]
     };
 
-    progression[selectedChordIndex] = editedChord;
+    progression[selectedChordIndex] = normalizeChord(editedChord);
 
     const selectedButton = document.querySelector(
         `.position-chord[data-index="${selectedChordIndex}"]`
     );
 
-    setChordCellContent(selectedButton, editedChord);
+    setChordCellContent(selectedButton, progression[selectedChordIndex]);
     fitChordText(selectedButton);
     updateTensionSummary();
 
@@ -221,14 +961,20 @@ function updateSelectedChordFromControls() {
 
 // 選択したセルのデータを、プルダウンとチェックボックスへ反映する
 function syncControlsWithSelectedChord() {
-    const selectedChord = progression[selectedChordIndex];
+    const selectedChord = normalizeChord(progression[selectedChordIndex]);
+    progression[selectedChordIndex] = selectedChord;
 
     selectedRoot = selectedChord.root;
-    selectedQuality = selectedChord.quality;
+    selectedThird = selectedChord.third;
+    selectedFifth = selectedChord.fifth;
+    selectedSeventh = selectedChord.seventh;
     selectedTensions = [...selectedChord.tensions];
 
     root_select.value = selectedRoot;
-    quality_select.value = selectedQuality;
+    third_select.value = selectedThird;
+    fifth_select.value = selectedFifth;
+    seventh_select.value = selectedSeventh;
+    slot_choice_selects.forEach(syncSelectChoiceButtons);
 
     tension_checkboxes.forEach(function(checkbox) {
         checkbox.checked = selectedTensions.includes(checkbox.value);
@@ -254,11 +1000,7 @@ function clearFloatingRecommendations() {
 
 // 推薦コードを選択中の大きいセルへ反映する
 function applyRecommendedChord(recommendedChord) {
-    const appliedChord = {
-        root: recommendedChord.root,
-        quality: recommendedChord.quality,
-        tensions: [...recommendedChord.tensions]
-    };
+    const appliedChord = normalizeChord(recommendedChord);
 
     progression[selectedChordIndex] = appliedChord;
 
@@ -274,7 +1016,55 @@ function applyRecommendedChord(recommendedChord) {
 }
 
 // 選択位置より左側のコードを使って、仮の次コード推薦を表示する
-function loadRecommendations() {
+function shuffleCopy(items) {
+    const shuffledItems = [...items];
+
+    for (let index = shuffledItems.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1));
+        const currentItem = shuffledItems[index];
+        shuffledItems[index] = shuffledItems[swapIndex];
+        shuffledItems[swapIndex] = currentItem;
+    }
+
+    return shuffledItems;
+}
+
+function recommendationEndRankForAdventure() {
+    const adventure = Math.min(Math.max(Number(gamma_slider.value) || 0, 0), 1);
+    return Math.round(10 + adventure * 90);
+}
+
+function pickRecommendationsForDisplay(recommendations, options) {
+    const startRank = Math.max(1, Number(options.startRank) || 1);
+    const endRank = Math.max(startRank, Number(options.endRank) || 3);
+    const displayCount = Math.max(1, Number(options.displayCount) || 3);
+    const rankedRecommendations = recommendations.map(function(item, index) {
+        return Object.assign({}, item, {
+            sourceRank: item.original_rank || index + 1
+        });
+    });
+    const sourceItems = rankedRecommendations.slice(startRank - 1, endRank);
+    const displayItems = options.shuffle ? shuffleCopy(sourceItems) : sourceItems;
+
+    return displayItems.slice(0, displayCount);
+}
+
+function loadRecommendations(options = {}) {
+    if (!options || (typeof Event !== "undefined" && options instanceof Event)) {
+        options = {};
+    }
+
+    const startRank = Math.max(1, Number(options.startRank) || 1);
+    const endRank = Math.max(startRank, Number(options.endRank) || 3);
+    const displayCount = Math.max(1, Number(options.displayCount) || 3);
+    const recommendationOptions = {
+        startRank: startRank,
+        endRank: endRank,
+        displayCount: displayCount,
+        shuffle: options.shuffle === undefined ? false : Boolean(options.shuffle)
+    };
+    const requestTopK = endRank;
+
     clearFloatingRecommendations();
     const requestId = recommendationRequestId;
 
@@ -295,24 +1085,21 @@ function loadRecommendations() {
     recommendationBox.textContent = "…";
     cellSlot.appendChild(recommendationBox);
 
-    // 現在位置より左側にある、完成済みコードだけをモデル入力にする
-    const modelContext = progression
-        .slice(0, selectedChordIndex)
-        .filter(function(chord) {
-            return chord.root !== "" && chord.quality !== "";
-        })
-        .map(function(chord) {
-            return toModelChord(chord.root, chord.quality);
-        });
-
+    // 全体のコード列と選択位置を送る。
+    // next-chord baselineは左側文脈だけを使い、replacement rerankは右隣のpitchも参照する。
     fetch("http://localhost:8000/recommend", {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
         },
         body: JSON.stringify({
-            chords: modelContext,
-            top_k: 3
+            chords: progression,
+            selected_index: selectedChordIndex,
+            top_k: requestTopK,
+            model_id: model_select.value,
+            gamma: Number(gamma_slider.value),
+            min_frequency: 0,
+            root_filter: recommend_root_select.value || null
         })
     })
     .then(function(response) {
@@ -333,11 +1120,39 @@ function loadRecommendations() {
 
         recommendationBox.classList.remove("is-loading");
         recommendationBox.textContent = "";
+        const warningText = Array.isArray(data.warnings) && data.warnings.length > 0
+            ? data.warnings.join("\n")
+            : null;
+        const rangeText = recommendationOptions.shuffle
+            ? `rank ${startRank}-${endRank} random`
+            : null;
+        const displayRecommendations = pickRecommendationsForDisplay(
+            data.recommendations,
+            recommendationOptions
+        );
 
-        data.recommendations.slice(0, 3).forEach(function(item) {
+        if (recommendationOptions.shuffle) {
+            recommendationBox.classList.add("is-shuffled");
+        }
+
+        recommendationBox.title = [rangeText, warningText].filter(Boolean).join("\n");
+
+        if (displayRecommendations.length === 0) {
+            recommendationBox.classList.add("has-error");
+            recommendationBox.textContent = "候補なし";
+            return;
+        }
+
+        displayRecommendations.forEach(function(item) {
             const recommendationCell = document.createElement("button");
             const percentage = (item.probability * 100).toFixed(1);
             const parsedChord = fromModelChord(item.chord);
+            const scoreText = item.score === undefined
+                ? ""
+                : ` / score ${(item.score * 100).toFixed(0)}`;
+            const rankText = item.sourceRank === undefined
+                ? null
+                : `rank ${item.sourceRank}`;
 
             recommendationCell.type = "button";
             recommendationCell.classList.add("floating-recommendation-cell");
@@ -345,12 +1160,25 @@ function loadRecommendations() {
             if (parsedChord === null) {
                 recommendationCell.textContent = item.chord;
                 recommendationCell.title =
-                    `${percentage}%・現在の編集形式では適用できません`;
+                    `${percentage}%${scoreText}・現在の編集形式では適用できません`;
                 recommendationCell.disabled = true;
             }
             else {
                 recommendationCell.textContent = formatChord(parsedChord);
-                recommendationCell.title = `${percentage}%・クリックして適用`;
+                recommendationCell.title = [
+                    rankText,
+                    `${percentage}%${scoreText}`,
+                    item.context_score === null || item.context_score === undefined
+                        ? null
+                        : `context ${(item.context_score * 100).toFixed(0)}`,
+                    item.pitch_score === null || item.pitch_score === undefined
+                        ? null
+                        : `pitch ${(item.pitch_score * 100).toFixed(0)}`,
+                    item.rarity_score === null || item.rarity_score === undefined
+                        ? null
+                        : `rarity ${(item.rarity_score * 100).toFixed(0)}`,
+                    "クリックして適用"
+                ].filter(Boolean).join("・");
 
                 recommendationCell.addEventListener("click", function() {
                     applyRecommendedChord(parsedChord);
@@ -380,6 +1208,20 @@ let editingProgressionId = null;
 
 const save_btn = document.getElementById("save-btn");
 const titleInput = document.getElementById("title-input");
+const saveStatus = document.getElementById("save-status");
+
+function setSaveStatus(message, type = "") {
+    if (!saveStatus) {
+        return;
+    }
+
+    saveStatus.textContent = message;
+    saveStatus.classList.remove("is-success", "is-warning", "is-error");
+
+    if (message && type) {
+        saveStatus.classList.add(`is-${type}`);
+    }
+}
 
 // タイトル欄でEnterを押したら、改行せずに編集を終える
 titleInput.addEventListener("keydown", function(event) {
@@ -390,6 +1232,24 @@ titleInput.addEventListener("keydown", function(event) {
 });
 
 save_btn.addEventListener("click",function(){
+    setSaveStatus("");
+
+    const blankPositions = progression
+        .map(function(chord, index) {
+            return isBlankChord(chord) ? index + 1 : null;
+        })
+        .filter(function(position) {
+            return position !== null;
+        });
+
+    if (blankPositions.length > 0) {
+        setSaveStatus(
+            `空白コードがあるため保存できません。${blankPositions.join(", ")}番目のコードを入力してください。`,
+            "warning"
+        );
+        return;
+    }
+
     const isUpdating = editingProgressionId !== null;
     const saveUrl = isUpdating
         ? `http://localhost:8000/progressions/${editingProgressionId}`
@@ -401,7 +1261,7 @@ save_btn.addEventListener("click",function(){
         headers: {"Content-Type": "application/json"},
         body: JSON.stringify({
             title: titleInput.textContent.trim(),
-            chords: progression,
+            chords: progression.map(normalizeChord),
             key_root: document.getElementById("key-input").value,
             memo: document.getElementById("memo-input").value,
             tags: document.getElementById("tags-input").value
@@ -420,15 +1280,16 @@ save_btn.addEventListener("click",function(){
         save_btn.textContent = "変更を保存";
 
         loadProgressions();
-        alert(
+        setSaveStatus(
             isUpdating
-                ? "コード進行を上書き保存しました"
-                : "コード進行を保存しました"
+                ? "保存ができました。上書き保存しました。"
+                : "保存ができました。",
+            "success"
         );
     })
     .catch(function (error) {
         console.error(error);
-        alert("コード進行を保存できませんでした");
+        setSaveStatus("コード進行を保存できませんでした。", "error");
     });
 });
 
@@ -443,20 +1304,10 @@ function openProgressionForEditing(item) {
     editingProgressionId = item.id;
 
     // 保存済みデータとは別の配列として複製してから編集する
-    progression = item.chords.map(function(chord) {
-        return {
-            root: chord.root,
-            quality: chord.quality,
-            tensions: [...chord.tensions]
-        };
-    });
+    progression = item.chords.map(normalizeChord);
 
     if (progression.length === 0) {
-        progression.push({
-            root: "",
-            quality: "",
-            tensions: []
-        });
+        progression.push(blankChord());
     }
 
     selectedChordIndex = 0;
@@ -467,21 +1318,18 @@ function openProgressionForEditing(item) {
     document.getElementById("tags-input").value = item.tags || "";
 
     save_btn.textContent = "変更を保存";
-    renderProgression();
-
+    setSaveStatus("");
     document.getElementById("home").style.display = "none";
     document.getElementById("edit-page").style.display = "block";
+
+    renderProgression();
     loadRecommendations();
 }
 
 // 新規作成用の空の編集画面を準備する
 function openNewProgressionEditor() {
     editingProgressionId = null;
-    progression = [{
-        root: "",
-        quality: "",
-        tensions: []
-    }];
+    progression = [blankChord()];
     selectedChordIndex = 0;
 
     titleInput.textContent = "";
@@ -490,10 +1338,11 @@ function openNewProgressionEditor() {
     document.getElementById("tags-input").value = "";
 
     save_btn.textContent = "コード進行を保存";
-    renderProgression();
-
+    setSaveStatus("");
     document.getElementById("home").style.display = "none";
     document.getElementById("edit-page").style.display = "block";
+
+    renderProgression();
     loadRecommendations();
 }
 
@@ -577,11 +1426,7 @@ let selectedChordIndex = 0;
 // insertIndex: 挿入インデックス
 function insertCell(insertIndex) {
     // ダミー要素
-    const newChord = {
-        root: "",
-        quality: "",
-        tensions: []
-    };
+    const newChord = blankChord();
 
     // 配列のinsertIndex番目にダミーコードを挿入
     // .splice(挿入インデックス番号, 既存要素の削除T/F, 要素)
@@ -770,15 +1615,15 @@ function centerEnteringChord(button) {
     const trackRect = chordTrack.getBoundingClientRect();
     const slotRect = cellSlot.getBoundingClientRect();
 
-    // CSSの--chord-sizeを取得
+    // CSSの--chord-widthを取得
     const trackStyle = getComputedStyle(chordTrack); // chordTrack内にある→chordTrackはコード編集関連関数の最初の方で作っている
-    const chordSizeText = trackStyle.getPropertyValue("--chord-size");
+    const chordWidthText = trackStyle.getPropertyValue("--chord-width");
 
-    // "100px"から数値の100だけを取り出す
-    const chordSize = parseFloat(chordSizeText);
+    // "132px"から数値の132だけを取り出す
+    const chordWidth = parseFloat(chordWidthText);
 
     // 外箱が完全に広がったあとのセル中心を予測
-    const predictedCellCenter = slotRect.left + chordSize / 2;
+    const predictedCellCenter = slotRect.left + chordWidth / 2;
 
     // コード表示欄の中心
     const trackCenter = trackRect.left + trackRect.width / 2;
@@ -915,16 +1760,18 @@ function renderProgression(enteringIndex = null){
 
     // 追加・削除・初期表示後の選択セルを編集欄へ反映
     syncControlsWithSelectedChord();
+
+    requestAnimationFrame(function() {
+        chordTrack
+            .querySelectorAll(".position-chord")
+            .forEach(fitChordText);
+    });
 }
 
 // コードが1つもなければ、空白セルを1つ追加する
 // 初期インデックス番号を0にする
 if (progression.length === 0) {
-    progression.push({
-        root: "",
-        quality: "",
-        tensions: []
-    });
+    progression.push(blankChord());
 
     selectedChordIndex = 0;
 }

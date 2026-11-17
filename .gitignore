@@ -8,6 +8,7 @@ __pycache__/
 venv/
 env/
 ENV/
+.wheels/
 
 # Local environment files
 .env
@@ -32,3 +33,4 @@ Thumbs.db
 .vscode/
 
 chord_model/tokenize/output/
+chord_model/artifacts/masked_label_pitch_v1_smoke/
