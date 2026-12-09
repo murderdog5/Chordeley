@@ -1355,15 +1355,17 @@ function setSaveStatus(message, type = "") {
 }
 
 // ===== MIDI書き出し =====
-// 「MIDI」欄をDAWへドラッグすると、1コード＝1小節の .mid ファイルが置かれる
-// しくみ：ドラッグ開始時に「このURLのファイルを渡す」とブラウザ部分に伝え、
-//        ブラウザ部分がAPI（/midi）から .mid を受け取ってDAWに渡す
+// 「MIDI」欄（編集画面）や一覧の「MIDI」ボタン（ホーム）をDAWへドラッグすると、
+// 1コード＝1小節の .mid ファイルが置かれる
+// - アプリ（main.py）内：Python側でWindowsのドラッグ機能を使い、本物のファイルとして渡す
+// - 普通のブラウザ：ブラウザのしくみ（DownloadURL）でAPI（/midi）のファイルを渡す
 const MIDI_API_BASE = "http://localhost:8000";
 const midiDragArea = document.getElementById("midi-drag-area");
 const midiSaveButton = document.getElementById("midi-save-btn");
 const midiStatus = document.getElementById("midi-status");
 let midiStatusTimer = null;
 
+// 編集画面の「MIDI」欄の右に結果を表示する
 function setMidiStatus(message, isError = false) {
     clearTimeout(midiStatusTimer);
     midiStatus.textContent = message;
@@ -1378,18 +1380,23 @@ function setMidiStatus(message, isError = false) {
     }
 }
 
+// 書き出す内容をまとめる
 // 末尾の空セルは書き出さない（途中の空セルは1小節の休符になる）
-function midiPayload() {
-    const chords = progression.map(normalizeChord);
+function buildMidiPayload(title, chords) {
+    const normalizedChords = Array.isArray(chords) ? chords.map(normalizeChord) : [];
 
-    while (chords.length > 0 && !chords[chords.length - 1].root) {
-        chords.pop();
+    while (normalizedChords.length > 0 && !normalizedChords[normalizedChords.length - 1].root) {
+        normalizedChords.pop();
     }
 
     return {
-        title: titleInput.textContent.trim(),
-        chords: chords
+        title: (title || "").trim(),
+        chords: normalizedChords
     };
+}
+
+function editorMidiPayload() {
+    return buildMidiPayload(titleInput.textContent, progression);
 }
 
 // ファイル名に使えない文字（\ / : * ? " < > |）を除く
@@ -1417,6 +1424,71 @@ function toUrlSafeBase64(text) {
         .replace(/=+$/, "");
 }
 
+function hasNativeMidiDrag() {
+    return Boolean(
+        window.pywebview &&
+        window.pywebview.api &&
+        typeof window.pywebview.api.start_midi_drag === "function"
+    );
+}
+
+/*
+  ドラッグ開始時の共通処理
+  event    : dragstart のイベント
+  payload  : buildMidiPayload の結果
+  source   : ドラッグしている要素（ドラッグ中の見た目を付ける）
+  report   : 結果を表示する関数 report(メッセージ, エラーかどうか)
+*/
+function beginMidiDrag(event, payload, source, report) {
+    if (payload.chords.length === 0) {
+        event.preventDefault();
+        report("書き出すコードがありません", true);
+        return;
+    }
+
+    if (hasNativeMidiDrag()) {
+        event.preventDefault();
+        source.classList.add("is-dragging");
+        report(`${payload.chords.length}小節のMIDIをドラッグ中`);
+
+        window.pywebview.api.start_midi_drag(payload)
+            .then(function(result) {
+                if (!result || !result.ok) {
+                    const reason = result && result.reason ? result.reason : "不明なエラー";
+                    console.error("MIDIドラッグ失敗:", reason);
+                    report(`ドラッグできませんでした（${reason}）`, true);
+                    return;
+                }
+
+                report(result.dropped ? "MIDIを渡しました" : "ドラッグを取り消しました");
+            })
+            .catch(function(error) {
+                console.error(error);
+                report("ドラッグできませんでした", true);
+            })
+            .finally(function() {
+                source.classList.remove("is-dragging");
+            });
+        return;
+    }
+
+    const url = `${MIDI_API_BASE}/midi?data=${toUrlSafeBase64(JSON.stringify(payload))}`;
+
+    event.dataTransfer.effectAllowed = "copy";
+    // 形式：「種類:ファイル名:URL」
+    event.dataTransfer.setData("DownloadURL", `audio/midi:${midiFileName(payload.title)}:${url}`);
+
+    source.classList.add("is-dragging");
+    report(`${payload.chords.length}小節のMIDIをドラッグ中`);
+}
+
+function endMidiDrag(source) {
+    // アプリ内のドラッグはPython側の完了時に外す
+    if (!hasNativeMidiDrag()) {
+        source.classList.remove("is-dragging");
+    }
+}
+
 // コードが1つもないときは「MIDI」欄を薄くしてドラッグできなくする
 // （読み込み順に左右されないよう、要素はその都度取得する）
 function updateMidiAvailability() {
@@ -1432,76 +1504,18 @@ function updateMidiAvailability() {
     dragArea.draggable = hasChord;
 }
 
-function hasNativeMidiDrag() {
-    return Boolean(
-        window.pywebview &&
-        window.pywebview.api &&
-        typeof window.pywebview.api.start_midi_drag === "function"
-    );
-}
-
-function startNativeMidiDrag(payload) {
-    midiDragArea.classList.add("is-dragging");
-    setMidiStatus(`${payload.chords.length}小節のMIDIをドラッグ中`);
-
-    window.pywebview.api.start_midi_drag(payload)
-        .then(function(result) {
-            if (!result || !result.ok) {
-                const reason = result && result.reason ? result.reason : "不明なエラー";
-                console.error("MIDIドラッグ失敗:", reason);
-                setMidiStatus(`ドラッグできませんでした（${reason}）。保存ボタンを使ってください`, true);
-                return;
-            }
-
-            setMidiStatus(result.dropped ? "MIDIを渡しました" : "ドラッグを取り消しました");
-        })
-        .catch(function(error) {
-            console.error(error);
-            setMidiStatus("ドラッグできませんでした。保存ボタンを使ってください", true);
-        })
-        .finally(function() {
-            midiDragArea.classList.remove("is-dragging");
-        });
-}
-
 midiDragArea.addEventListener("dragstart", function(event) {
-    const payload = midiPayload();
-
-    if (payload.chords.length === 0) {
-        event.preventDefault();
-        setMidiStatus("書き出すコードがありません", true);
-        return;
-    }
-
-    // アプリ（main.py）で動いているとき：Windowsのドラッグ機能でファイルを渡す
-    // DAWは、エクスプローラーからのドラッグと同じ「本物のファイル」として受け取れる
-    if (hasNativeMidiDrag()) {
-        event.preventDefault();
-        startNativeMidiDrag(payload);
-        return;
-    }
-
-    // 普通のブラウザで開いているとき：ブラウザのしくみ（DownloadURL）で渡す
-    const url = `${MIDI_API_BASE}/midi?data=${toUrlSafeBase64(JSON.stringify(payload))}`;
-    const fileName = midiFileName(payload.title);
-
-    event.dataTransfer.effectAllowed = "copy";
-    // 形式：「種類:ファイル名:URL」
-    event.dataTransfer.setData("DownloadURL", `audio/midi:${fileName}:${url}`);
-
-    midiDragArea.classList.add("is-dragging");
-    setMidiStatus(`${payload.chords.length}小節のMIDIをドラッグ中`);
+    beginMidiDrag(event, editorMidiPayload(), midiDragArea, setMidiStatus);
 });
 
 midiDragArea.addEventListener("dragend", function() {
-    midiDragArea.classList.remove("is-dragging");
+    endMidiDrag(midiDragArea);
 });
 
-midiSaveButton.addEventListener("click", function() {
-    const payload = midiPayload();
-
+// ドラッグが効かない環境向け：ダウンロードフォルダへ保存する
+function saveMidiFile(payload, report) {
     if (payload.chords.length === 0) {
-        setMidiStatus("書き出すコードがありません", true);
+        report("書き出すコードがありません", true);
         return;
     }
 
@@ -1517,12 +1531,16 @@ midiSaveButton.addEventListener("click", function() {
         return response.json();
     })
     .then(function(data) {
-        setMidiStatus(`保存しました：${data.path}`);
+        report(`保存しました：${data.path}`);
     })
     .catch(function(error) {
         console.error(error);
-        setMidiStatus("MIDIを保存できませんでした", true);
+        report("MIDIを保存できませんでした", true);
     });
+}
+
+midiSaveButton.addEventListener("click", function() {
+    saveMidiFile(editorMidiPayload(), setMidiStatus);
 });
 
 // タイトル欄でEnterを押したら、改行せずに編集を終える
@@ -1648,6 +1666,22 @@ function openNewProgressionEditor() {
     loadRecommendations();
 }
 
+// ホーム画面のタイトル下に、MIDIの結果を表示する
+let homeMidiStatusTimer = null;
+
+function setHomeMidiStatus(message, isError = false) {
+    const status = document.getElementById("home-midi-status");
+    clearTimeout(homeMidiStatusTimer);
+    status.textContent = message;
+    status.classList.toggle("is-error", isError);
+
+    if (message) {
+        homeMidiStatusTimer = setTimeout(function() {
+            status.textContent = "";
+        }, 6000);
+    }
+}
+
 function loadProgressions(){
     document.getElementById("saved-list").innerHTML = "";
     fetch("http://localhost:8000/progressions")
@@ -1666,6 +1700,7 @@ function loadProgressions(){
                     <td class="table-data">${item.created_at}</td>
                     <td class="table-data">
                         <div class="action-buttons">
+                            <button type="button" class="midi-row-btn" data-id="${item.id}" draggable="${Array.isArray(item.chords)}" title="DAWへドラッグ（1コード＝1小節）">♪ MIDI</button>
                             <button type="button" class="edit-progression-btn" data-id="${item.id}">✎ 編集</button>
                             <button type="button" class="delete-btn" data-id="${item.id}" aria-label="削除">🗑️</button>
                         </div>
@@ -1683,6 +1718,41 @@ function loadProgressions(){
                     openProgressionForEditing(selectedItem);
                 });
             });
+
+                // 一覧の「MIDI」ボタン：その行の進行をDAWへドラッグする
+                document.querySelectorAll(".midi-row-btn").forEach(function(btn){
+                    const id = Number(btn.dataset.id);
+                    const rowItem = data.find(function(item) {
+                        return item.id === id;
+                    });
+
+                    if (!Array.isArray(rowItem.chords)) {
+                        btn.disabled = true;
+                        btn.title = "旧形式のデータのため書き出せません";
+                        return;
+                    }
+
+                    btn.addEventListener("dragstart", function(event) {
+                        beginMidiDrag(
+                            event,
+                            buildMidiPayload(rowItem.title, rowItem.chords),
+                            btn,
+                            function(message, isError) {
+                                const label = rowItem.title || "無題";
+                                setHomeMidiStatus(`${label}：${message}`, isError);
+                            }
+                        );
+                    });
+
+                    btn.addEventListener("dragend", function() {
+                        endMidiDrag(btn);
+                    });
+
+                    // クリックしたときは使い方を案内する
+                    btn.addEventListener("click", function() {
+                        setHomeMidiStatus("「♪ MIDI」ボタンをDAWのトラック欄へドラッグしてください");
+                    });
+                });
 
                 document.querySelectorAll(".delete-btn").forEach(function(btn){
                 btn.addEventListener("click",function(){

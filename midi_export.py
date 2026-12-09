@@ -118,14 +118,34 @@ def _var_len(value):
     return bytes(reversed(out))
 
 
-def progression_to_midi(chords, title="Chordeley", bpm=DEFAULT_TEMPO_BPM):
-    """コード進行（辞書のリスト）を .mid のバイト列にする。"""
+# MIDIファイル内のトラック名を書く文字コード
+# "utf-8"：世界共通の書き方 / "cp932"：日本のWindowsで昔から使われる書き方（Shift-JIS）
+# None：トラック名を書かない（DAWはファイル名を使うことが多い）
+TRACK_NAME_ENCODING = "utf-8"
+
+
+def encode_track_name(title, encoding=TRACK_NAME_ENCODING):
+    """タイトルをトラック名のバイト列にする。空のタイトルは 'Chordeley'。"""
+    text = (title or "").strip() or "Chordeley"
+    data = text.encode(encoding, errors="replace")
+    # 長すぎる名前は切る（文字の途中で切れないよう、1文字ずつ減らす）
+    while len(data) > 127:
+        text = text[:-1]
+        data = text.encode(encoding, errors="replace")
+    return data
+
+
+def progression_to_midi(chords, title="Chordeley", bpm=DEFAULT_TEMPO_BPM,
+                        name_encoding=TRACK_NAME_ENCODING):
+    """
+    コード進行（辞書のリスト）を .mid のバイト列にする。
+    トラック名には進行のタイトルを書く（name_encoding=None なら書かない）。
+    """
     events = []  # (小節頭からの絶対位置, イベントのバイト列)
 
-    # DAWによっては日本語のトラック名が文字化けするため、英数字のみの名前にする
-    ascii_title = "".join(ch for ch in (title or "") if 32 <= ord(ch) < 127).strip()
-    name = (ascii_title or "Chordeley").encode("ascii")[:127]
-    events.append((0, b"\xFF\x03" + _var_len(len(name)) + name))         # トラック名
+    if name_encoding:
+        name = encode_track_name(title, name_encoding)
+        events.append((0, b"\xFF\x03" + _var_len(len(name)) + name))     # トラック名
     tempo = int(60_000_000 / max(1, bpm))
     events.append((0, b"\xFF\x51\x03" + tempo.to_bytes(3, "big")))        # テンポ
     events.append((0, b"\xFF\x58\x04\x04\x02\x18\x08"))                   # 4/4拍子

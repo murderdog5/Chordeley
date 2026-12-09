@@ -214,6 +214,51 @@ h1{
         box-shadow 150ms ease;
 }
 
+/* 一覧の「MIDI」ボタン（DAWへドラッグする） */
+.midi-row-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 34px;
+    padding: 0 12px;
+
+    border: 2px dashed var(--accent);
+    border-radius: 999px;
+    background-color: var(--accent-soft);
+    color: var(--accent);
+
+    font-size: 14px;
+    cursor: grab;
+
+    transition:
+        transform 150ms ease,
+        background-color 150ms ease;
+}
+
+.midi-row-btn:hover {
+    transform: translateY(-2px) scale(1.03);
+    background-color: var(--surface);
+}
+
+.midi-row-btn.is-dragging {
+    cursor: grabbing;
+    border-style: solid;
+}
+
+.midi-row-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* ホーム画面のMIDI結果表示（タイトルの下） */
+.home-midi-status {
+    max-width: none;
+    min-height: 18px;
+    margin: -18px 30px 10px;
+}
+
 .edit-progression-btn {
     padding: 0 14px;
 
