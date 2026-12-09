@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ClassFactory>
+	<Version name="chordeley-test" version="0.1" vendor="Chordeley" url=""/>
+	<!-- 試験1：「Chordeley」という名前のトラックの3小節目に C（ド・ミ・ソ）のパートを作る -->
+	<ScriptClass
+		classID="{BFDB3379-DDA1-47F4-BB54-41533A2E5F30}"
+		category="EditTask"
+		subCategory="TrackEdit"
+		name="Chordeley Test 1 Create C"
+		sourceFile="ChordeleyTest.js"
+		functionName="createTest1">
+	</ScriptClass>
+	<!-- 試験2：試験1のパートにシ（B3）を足して Cmaj7 にする -->
+	<ScriptClass
+		classID="{AF8FB6F6-8E68-421B-B89E-9BD844DDC62D}"
+		category="EditTask"
+		subCategory="TrackEdit"
+		name="Chordeley Test 2 Add B"
+		sourceFile="ChordeleyTest.js"
+		functionName="createTest2">
+	</ScriptClass>
+	<!-- 試験3：選択中のパートからソ（G3）を消す -->
+	<ScriptClass
+		classID="{03AF9CB8-5584-4182-B909-DE7382A22321}"
+		category="EditTask"
+		subCategory="MusicEdit"
+		name="Chordeley Test 3 Remove G"
+		sourceFile="ChordeleyTest.js"
+		functionName="createTest3">
+	</ScriptClass>
+</ClassFactory>
