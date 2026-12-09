@@ -137,7 +137,8 @@ def encode_track_name(title, encoding=TRACK_NAME_ENCODING):
 
 # MIDIファイルの形式
 # 0：1本のトラックにすべて入れる / 1：テンポ用トラックと音符用トラックに分ける
-MIDI_FORMAT = 0
+# Studio Oneでは、形式0だと名前の末尾に「CH1」が付き、形式1だとタイトルだけになる
+MIDI_FORMAT = 1
 
 
 def _track_chunk(events, end_tick):
