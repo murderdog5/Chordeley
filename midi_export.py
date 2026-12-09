@@ -135,30 +135,15 @@ def encode_track_name(title, encoding=TRACK_NAME_ENCODING):
     return data
 
 
-def progression_to_midi(chords, title="Chordeley", bpm=DEFAULT_TEMPO_BPM,
-                        name_encoding=TRACK_NAME_ENCODING):
-    """
-    コード進行（辞書のリスト）を .mid のバイト列にする。
-    トラック名には進行のタイトルを書く（name_encoding=None なら書かない）。
-    """
-    events = []  # (小節頭からの絶対位置, イベントのバイト列)
+# MIDIファイルの形式
+# 0：1本のトラックにすべて入れる / 1：テンポ用トラックと音符用トラックに分ける
+MIDI_FORMAT = 0
 
-    if name_encoding:
-        name = encode_track_name(title, name_encoding)
-        events.append((0, b"\xFF\x03" + _var_len(len(name)) + name))     # トラック名
-    tempo = int(60_000_000 / max(1, bpm))
-    events.append((0, b"\xFF\x51\x03" + tempo.to_bytes(3, "big")))        # テンポ
-    events.append((0, b"\xFF\x58\x04\x04\x02\x18\x08"))                   # 4/4拍子
 
-    for index, chord in enumerate(chords):
-        start = index * BAR_TICKS
-        end = start + BAR_TICKS
-        for note in chord_to_notes(chord or {}):
-            events.append((start, bytes([0x90 | CHANNEL, note, VELOCITY])))
-            events.append((end, bytes([0x80 | CHANNEL, note, 0])))
-
+def _track_chunk(events, end_tick):
+    """(絶対位置, バイト列) のリストを、1本のトラック（MTrk）にする。"""
     # 同じ位置では「音を止める」を「音を鳴らす」より先に並べる
-    events.sort(key=lambda e: (e[0], 0 if e[1][0] & 0xF0 == 0x80 else 1))
+    events = sorted(events, key=lambda e: (e[0], 0 if e[1][0] & 0xF0 == 0x80 else 1))
 
     track = bytearray()
     last = 0
@@ -167,12 +152,49 @@ def progression_to_midi(chords, title="Chordeley", bpm=DEFAULT_TEMPO_BPM,
         last = tick
 
     # 最後の小節が休符でも長さが残るよう、終端を進行の末尾に置く
-    end_tick = max(last, len(chords) * BAR_TICKS)
+    end_tick = max(last, end_tick)
     track += _var_len(end_tick - last) + b"\xFF\x2F\x00"
+    return b"MTrk" + len(track).to_bytes(4, "big") + bytes(track)
 
-    header = b"MThd" + (6).to_bytes(4, "big") + (0).to_bytes(2, "big") \
-        + (1).to_bytes(2, "big") + PPQ.to_bytes(2, "big")
-    return header + b"MTrk" + len(track).to_bytes(4, "big") + bytes(track)
+
+def progression_to_midi(chords, title="Chordeley", bpm=DEFAULT_TEMPO_BPM,
+                        name_encoding=TRACK_NAME_ENCODING, midi_format=MIDI_FORMAT):
+    """
+    コード進行（辞書のリスト）を .mid のバイト列にする。
+    トラック名には進行のタイトルを書く（name_encoding=None なら書かない）。
+    """
+    name_events = []
+    if name_encoding:
+        name = encode_track_name(title, name_encoding)
+        name_events.append((0, b"\xFF\x03" + _var_len(len(name)) + name))   # トラック名
+
+    tempo = int(60_000_000 / max(1, bpm))
+    conductor_events = [
+        (0, b"\xFF\x51\x03" + tempo.to_bytes(3, "big")),                   # テンポ
+        (0, b"\xFF\x58\x04\x04\x02\x18\x08"),                              # 4/4拍子
+    ]
+
+    note_events = []
+    for index, chord in enumerate(chords):
+        start = index * BAR_TICKS
+        end = start + BAR_TICKS
+        for note in chord_to_notes(chord or {}):
+            note_events.append((start, bytes([0x90 | CHANNEL, note, VELOCITY])))
+            note_events.append((end, bytes([0x80 | CHANNEL, note, 0])))
+
+    end_tick = len(chords) * BAR_TICKS
+
+    if midi_format == 1:
+        tracks = [
+            _track_chunk(conductor_events, end_tick),
+            _track_chunk(name_events + note_events, end_tick),
+        ]
+    else:
+        tracks = [_track_chunk(name_events + conductor_events + note_events, end_tick)]
+
+    header = b"MThd" + (6).to_bytes(4, "big") + midi_format.to_bytes(2, "big") \
+        + len(tracks).to_bytes(2, "big") + PPQ.to_bytes(2, "big")
+    return header + b"".join(tracks)
 
 
 def safe_filename(title):
