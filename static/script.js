@@ -1432,6 +1432,38 @@ function updateMidiAvailability() {
     dragArea.draggable = hasChord;
 }
 
+function hasNativeMidiDrag() {
+    return Boolean(
+        window.pywebview &&
+        window.pywebview.api &&
+        typeof window.pywebview.api.start_midi_drag === "function"
+    );
+}
+
+function startNativeMidiDrag(payload) {
+    midiDragArea.classList.add("is-dragging");
+    setMidiStatus(`${payload.chords.length}小節のMIDIをドラッグ中`);
+
+    window.pywebview.api.start_midi_drag(payload)
+        .then(function(result) {
+            if (!result || !result.ok) {
+                const reason = result && result.reason ? result.reason : "不明なエラー";
+                console.error("MIDIドラッグ失敗:", reason);
+                setMidiStatus(`ドラッグできませんでした（${reason}）。保存ボタンを使ってください`, true);
+                return;
+            }
+
+            setMidiStatus(result.dropped ? "MIDIを渡しました" : "ドラッグを取り消しました");
+        })
+        .catch(function(error) {
+            console.error(error);
+            setMidiStatus("ドラッグできませんでした。保存ボタンを使ってください", true);
+        })
+        .finally(function() {
+            midiDragArea.classList.remove("is-dragging");
+        });
+}
+
 midiDragArea.addEventListener("dragstart", function(event) {
     const payload = midiPayload();
 
@@ -1441,6 +1473,15 @@ midiDragArea.addEventListener("dragstart", function(event) {
         return;
     }
 
+    // アプリ（main.py）で動いているとき：Windowsのドラッグ機能でファイルを渡す
+    // DAWは、エクスプローラーからのドラッグと同じ「本物のファイル」として受け取れる
+    if (hasNativeMidiDrag()) {
+        event.preventDefault();
+        startNativeMidiDrag(payload);
+        return;
+    }
+
+    // 普通のブラウザで開いているとき：ブラウザのしくみ（DownloadURL）で渡す
     const url = `${MIDI_API_BASE}/midi?data=${toUrlSafeBase64(JSON.stringify(payload))}`;
     const fileName = midiFileName(payload.title);
 
