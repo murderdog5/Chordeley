@@ -1085,6 +1085,7 @@ function updateSelectedChordFromControls() {
     setChordCellContent(selectedButton, progression[selectedChordIndex]);
     fitChordText(selectedButton);
     updateTensionSummary();
+    updateMidiAvailability();
 
     console.log("更新後のコード進行:", progression);
 }
@@ -1352,6 +1353,136 @@ function setSaveStatus(message, type = "") {
         saveStatus.classList.add(`is-${type}`);
     }
 }
+
+// ===== MIDI書き出し =====
+// 「MIDI」欄をDAWへドラッグすると、1コード＝1小節の .mid ファイルが置かれる
+// しくみ：ドラッグ開始時に「このURLのファイルを渡す」とブラウザ部分に伝え、
+//        ブラウザ部分がAPI（/midi）から .mid を受け取ってDAWに渡す
+const MIDI_API_BASE = "http://localhost:8000";
+const midiDragArea = document.getElementById("midi-drag-area");
+const midiSaveButton = document.getElementById("midi-save-btn");
+const midiStatus = document.getElementById("midi-status");
+let midiStatusTimer = null;
+
+function setMidiStatus(message, isError = false) {
+    clearTimeout(midiStatusTimer);
+    midiStatus.textContent = message;
+    midiStatus.title = message;
+    midiStatus.classList.toggle("is-error", isError);
+
+    if (message) {
+        midiStatusTimer = setTimeout(function() {
+            midiStatus.textContent = "";
+            midiStatus.title = "";
+        }, 6000);
+    }
+}
+
+// 末尾の空セルは書き出さない（途中の空セルは1小節の休符になる）
+function midiPayload() {
+    const chords = progression.map(normalizeChord);
+
+    while (chords.length > 0 && !chords[chords.length - 1].root) {
+        chords.pop();
+    }
+
+    return {
+        title: titleInput.textContent.trim(),
+        chords: chords
+    };
+}
+
+// ファイル名に使えない文字（\ / : * ? " < > |）を除く
+function midiFileName(title) {
+    const cleaned = (title || "")
+        .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "")
+        .trim()
+        .replace(/\.+$/, "");
+
+    return `${(cleaned || "Chordeley").slice(0, 80)}.mid`;
+}
+
+// 日本語を含む文字列を、URLに入れられるBase64（- と _ を使う形）にする
+function toUrlSafeBase64(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = "";
+
+    bytes.forEach(function(byte) {
+        binary += String.fromCharCode(byte);
+    });
+
+    return btoa(binary)
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+}
+
+// コードが1つもないときは「MIDI」欄を薄くしてドラッグできなくする
+// （読み込み順に左右されないよう、要素はその都度取得する）
+function updateMidiAvailability() {
+    const dragArea = document.getElementById("midi-drag-area");
+    if (!dragArea || typeof titleInput === "undefined") {
+        return;
+    }
+
+    const hasChord = progression.some(function(chord) {
+        return Boolean(normalizeChord(chord).root);
+    });
+    dragArea.classList.toggle("is-disabled", !hasChord);
+    dragArea.draggable = hasChord;
+}
+
+midiDragArea.addEventListener("dragstart", function(event) {
+    const payload = midiPayload();
+
+    if (payload.chords.length === 0) {
+        event.preventDefault();
+        setMidiStatus("書き出すコードがありません", true);
+        return;
+    }
+
+    const url = `${MIDI_API_BASE}/midi?data=${toUrlSafeBase64(JSON.stringify(payload))}`;
+    const fileName = midiFileName(payload.title);
+
+    event.dataTransfer.effectAllowed = "copy";
+    // 形式：「種類:ファイル名:URL」
+    event.dataTransfer.setData("DownloadURL", `audio/midi:${fileName}:${url}`);
+
+    midiDragArea.classList.add("is-dragging");
+    setMidiStatus(`${payload.chords.length}小節のMIDIをドラッグ中`);
+});
+
+midiDragArea.addEventListener("dragend", function() {
+    midiDragArea.classList.remove("is-dragging");
+});
+
+midiSaveButton.addEventListener("click", function() {
+    const payload = midiPayload();
+
+    if (payload.chords.length === 0) {
+        setMidiStatus("書き出すコードがありません", true);
+        return;
+    }
+
+    fetch(`${MIDI_API_BASE}/midi/save`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+    })
+    .then(function(response) {
+        if (!response.ok) {
+            throw new Error("MIDIの保存に失敗しました");
+        }
+        return response.json();
+    })
+    .then(function(data) {
+        setMidiStatus(`保存しました：${data.path}`);
+    })
+    .catch(function(error) {
+        console.error(error);
+        setMidiStatus("MIDIを保存できませんでした", true);
+    });
+});
 
 // タイトル欄でEnterを押したら、改行せずに編集を終える
 titleInput.addEventListener("keydown", function(event) {
@@ -1773,6 +1904,8 @@ function centerEnteringChord(button) {
 // enteringIndex: 追加されるセルのインデックス
 // セルが追加されたときも再読み込みされる
 function renderProgression(enteringIndex = null){
+    updateMidiAvailability();
+
     // 再描画前の視点を保存する
     const scrollLeftBeforeRender = chordTrack.scrollLeft;
 

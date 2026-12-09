@@ -2,9 +2,17 @@
 API　よくわからんが、サーバーがどうだの
 """
 
+import base64
+import binascii
+import json
+from pathlib import Path
+from urllib.parse import quote
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 import database as db
+from midi_export import progression_to_midi, safe_filename
 from chord_model.recommender import (
     DEFAULT_GAMMA,
     available_models,
@@ -101,3 +109,57 @@ def get_recommendations(data: dict):
         "runtime": result["runtime"],
         "warnings": result["warnings"],
     }
+
+
+# ===== MIDI書き出し =====
+"""
+GET /midi?data=...
+  data は {"title": ..., "chords": [...]} のJSONを、URLで使えるBase64にしたもの。
+  画面からDAWへドラッグしたとき、ブラウザ部分がこのURLから .mid を受け取る。
+"""
+@app.get("/midi")
+def get_midi(data: str):
+    try:
+        padded = data + "=" * (-len(data) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
+    except (binascii.Error, ValueError, UnicodeDecodeError):
+        raise HTTPException(status_code=400, detail="MIDIの元データが読めません")
+
+    title = payload.get("title", "")
+    midi_bytes = progression_to_midi(payload.get("chords", []), title)
+    filename = safe_filename(title) + ".mid"
+
+    return Response(
+        content=midi_bytes,
+        media_type="audio/midi",
+        headers={
+            "Content-Disposition": (
+                f"attachment; filename=\"chordeley.mid\"; "
+                f"filename*=UTF-8''{quote(filename)}"
+            )
+        },
+    )
+
+
+"""
+POST /midi/save
+  ドラッグが効かない環境向け。ダウンロードフォルダへ .mid を保存し、保存先を返す。
+  同じ名前があれば「名前 (2).mid」のように番号を付ける。
+"""
+@app.post("/midi/save")
+def save_midi(data: dict):
+    title = data.get("title", "")
+    midi_bytes = progression_to_midi(data.get("chords", []), title)
+
+    folder = Path.home() / "Downloads"
+    folder.mkdir(parents=True, exist_ok=True)
+
+    base = safe_filename(title)
+    path = folder / f"{base}.mid"
+    number = 2
+    while path.exists():
+        path = folder / f"{base} ({number}).mid"
+        number += 1
+
+    path.write_bytes(midi_bytes)
+    return {"status": "ok", "path": str(path)}

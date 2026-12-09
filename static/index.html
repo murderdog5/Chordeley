@@ -137,6 +137,21 @@
 
                     <button type="button" id="delete-cell-btn">選択中のセルを削除</button>
 
+                    <!-- MIDI書き出し：ここをDAWへドラッグする（1コード＝1小節） -->
+                    <div class="midi-export">
+                        <div
+                            id="midi-drag-area"
+                            class="midi-drag-area"
+                            draggable="true"
+                            title="DAWへドラッグ（1コード＝1小節）"
+                        >
+                            <span class="midi-drag-label">MIDI</span>
+                            <span class="midi-drag-hint">DAWへドラッグ</span>
+                        </div>
+                        <button type="button" id="midi-save-btn" class="midi-save-btn" title="ダウンロードフォルダに .mid を保存">保存</button>
+                        <span id="midi-status" class="midi-status" aria-live="polite"></span>
+                    </div>
+
                     <div id="chord-track" class="chord-track"></div>
 
                     <section class="chord-edit-strip" aria-label="コード編集">
