@@ -105,4 +105,7 @@ window = webview.create_window(
 )
 api._window = window
 
-webview.start(debug=True)
+# 開発者ツール（画面の中身を調べるウィンドウ）は普段は開かない
+# 必要なときだけ、環境変数 CHORDELEY_DEBUG=1 を付けて起動する
+debug_mode = os.environ.get("CHORDELEY_DEBUG") == "1"
+webview.start(debug=debug_mode)
