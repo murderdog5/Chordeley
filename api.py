@@ -5,7 +5,12 @@ API　よくわからんが、サーバーがどうだの
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import database as db
-from chord_model.recommender import recommend_next_chords
+from chord_model.recommender import (
+    DEFAULT_GAMMA,
+    available_models,
+    recommend_chords,
+    runtime_status,
+)
 
 app = FastAPI()
 
@@ -65,23 +70,34 @@ def delete_progression(progression_id: int):
     return{"status":"ok"}
 
 
-"""
-/recommendへコード進行が送られたら、
-chordsと候補数を取り出す。
+@app.get("/recommend/models")
+def get_recommendation_models():
+    return {
+        "models": available_models(),
+        "runtime": runtime_status(),
+    }
 
-recommender.pyの関数へ渡し、
-推薦結果をJSONとして返す。
-"""
+
 @app.post("/recommend")
 def get_recommendations(data: dict):
     chords = data.get("chords", [])
     top_k = data.get("top_k", 5)
 
-    recommendations = recommend_next_chords(
-        chords,
-        top_k
+    result = recommend_chords(
+        chords=chords,
+        top_k=top_k,
+        selected_index=data.get("selected_index"),
+        model_id=data.get("model_id", data.get("model", "replacement_rerank_v0")),
+        gamma=data.get("gamma", DEFAULT_GAMMA),
+        min_frequency=data.get("min_frequency", 0),
+        candidate_pool_size=data.get("candidate_pool_size", 240),
+        root_filter=data.get("root_filter"),
     )
 
     return {
-        "recommendations": recommendations
+        "recommendations": result["recommendations"],
+        "model": result["model"],
+        "settings": result["settings"],
+        "runtime": result["runtime"],
+        "warnings": result["warnings"],
     }

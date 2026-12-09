@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+pywebview
+numpy
+torch
+transformers
+datasets
+safetensors

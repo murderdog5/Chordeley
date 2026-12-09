@@ -13,10 +13,10 @@
     --border: rgb(210, 220, 217);
     --border-soft: rgb(220, 230, 227);
 
-    --accent: var(--accent);
+    --accent: rgb(67, 124, 110);
     --on-accent: white;
-    --accent-soft: var(--accent-soft);
-    --accent-light-text: var(--accent-light-text);
+    --accent-soft: rgba(220, 245, 238, 0.3);
+    --accent-light-text: rgba(220, 245, 238, 1);
     --accent-border: rgba(67, 124, 110, 0.4);
 
     --table-header-bg: rgb(59, 59, 59);
@@ -39,6 +39,20 @@
     --rec-hover: rgb(226, 244, 238);
     --rec-box-border: rgb(179, 211, 203);
     --error-text: rgb(165, 85, 85);
+    --accent-strong-text: rgb(51, 106, 92);
+    --control-border: rgb(170, 200, 193);
+    --surface-translucent: rgba(255, 255, 255, 0.72);
+    --strip-bg: rgba(247, 251, 249, 0.7);
+    --input-bg: rgb(250, 253, 252);
+    --input-text: rgb(35, 82, 70);
+    --save-error-text: rgb(150, 60, 60);
+
+    --shuffle-border: rgb(118, 133, 190);
+    --shuffle-bg: rgb(246, 247, 255);
+    --shuffle-text: rgb(55, 69, 130);
+    --shuffle-hover: rgb(232, 235, 252);
+    --accent-faint: rgba(67, 124, 110, 0.48);
+    --accent-muted: rgba(67, 124, 110, 0.72);
 }
 
 html[data-theme="dark"] {
@@ -79,6 +93,20 @@ html[data-theme="dark"] {
     --rec-hover: rgb(34, 58, 52);
     --rec-box-border: rgb(62, 100, 91);
     --error-text: rgb(235, 140, 140);
+    --accent-strong-text: rgb(165, 222, 207);
+    --control-border: rgb(62, 100, 91);
+    --surface-translucent: rgba(26, 32, 31, 0.72);
+    --strip-bg: rgba(22, 28, 27, 0.7);
+    --input-bg: rgb(22, 28, 27);
+    --input-text: rgb(205, 232, 225);
+    --save-error-text: rgb(235, 140, 140);
+
+    --shuffle-border: rgb(96, 108, 170);
+    --shuffle-bg: rgb(32, 35, 56);
+    --shuffle-text: rgb(180, 190, 240);
+    --shuffle-hover: rgb(42, 46, 74);
+    --accent-faint: rgba(108, 186, 166, 0.55);
+    --accent-muted: rgba(108, 186, 166, 0.85);
 }
 
 /*===body===*/
@@ -368,14 +396,35 @@ h2 {
 .edit-header {
     display: flex;
     align-items: center;
-    padding: 16px 24px;
+    padding: 10px 24px;
     background-color: var(--surface);
     border-bottom: 1px solid var(--border);
 }
 
+#back-btn {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--accent-strong-text);
+    cursor: pointer;
+    transition:
+        border-color 150ms,
+        background-color 150ms,
+        color 150ms;
+}
+
+#back-btn:hover {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--on-accent);
+}
+
 /* メインの表示欄全体 */
 .chord-stage {
-    margin: 24px;
+    position: relative;
+    margin: 14px 24px 12px;
     background-color: var(--surface);
     border: 2px solid var(--accent-border);
     border-radius: 24px;
@@ -387,15 +436,91 @@ h2 {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 20px;
+    gap: 14px;
+    padding: 9px 18px;
     border-bottom: 1px solid var(--border-soft);
     color: var(--accent);
 }
 
+.stage-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.recommendation-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.recommendation-controls select {
+    height: 32px;
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--accent-strong-text);
+    padding: 0 9px;
+}
+
+.recommendation-controls input[type="range"] {
+    width: 110px;
+    accent-color: var(--accent);
+}
+
+#gamma-value {
+    min-width: 34px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.template-controls {
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--accent);
+}
+
+.template-controls select,
+.recommendation-shuffle-btn {
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--accent-strong-text);
+    font-size: 13px;
+    cursor: pointer;
+    transition:
+        background-color 150ms,
+        color 150ms,
+        border-color 150ms;
+}
+
+.template-controls label {
+    white-space: nowrap;
+}
+
+.template-controls select:hover,
+.recommendation-shuffle-btn:hover {
+    border-color: var(--accent);
+}
+
+.recommendation-shuffle-btn:hover {
+    background-color: var(--accent);
+    color: var(--on-accent);
+}
+
 /* 見た目はタイトル文字のまま、クリックすると編集できる */
 .editable-stage-title {
-    min-width: 120px;
-    max-width: calc(100% - 150px);
+    flex: 1 1 220px;
+    min-width: 190px;
+    max-width: 300px;
     outline: none;
     white-space: nowrap;
     overflow: hidden;
@@ -407,8 +532,14 @@ h2 {
 /* タイトルが空のときだけ案内の文字を表示する */
 .editable-stage-title:empty::before {
     content: attr(data-placeholder);
-    color: inherit;
+    color: var(--accent-faint);
+    font-size: 18px;
+    font-weight: 700;
     pointer-events: none;
+}
+
+.editable-stage-title:focus:empty::before {
+    content: "";
 }
 
 /* 編集中であることを控えめな下線で示す */
@@ -416,38 +547,20 @@ h2 {
     border-bottom-color: rgba(67, 124, 110, 0.45);
 }
 
-/* ズームボタンの配置 */
-.zoom-controls {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-/* ズームボタン */
-.zoom-controls button {
-    width: 36px;
-    height: 36px;
-    border: 1px solid var(--accent);
-    border-radius: 8px;
-    background-color: var(--surface);
-    color: var(--accent);
-    font-size: 22px;
-    cursor: pointer;
-}
-
 /* 中央のコード配置画面画面 */
 .chord-track {
     /* 変数管理 
-    --chord-size: 円の大きさ
+    --chord-width / --chord-height: セルの大きさ
     --track-gap: 要素間の隙間
     --hover-scale: マウスオーバーの拡大率
     --selected-scale: 選択時の拡大率
     --insert-button-size: セル追加ボタンサイズ
     */
-    --chord-size: 100px;
-    --track-gap: 14px;
+    --chord-width: 152px;
+    --chord-height: 152px;
+    --track-gap: 16px;
     --hover-scale: 1.1;     
-    --selected-scale: 1.2;
+    --selected-scale: 1.12;
     --insert-button-size: 34px;
 
     /* 中身はこう並んでね～ */
@@ -457,7 +570,7 @@ h2 {
     gap: var(--track-gap);
 
     /* 上下左右の余白 */
-    padding-block: calc(var(--chord-size));
+    padding-block: 136px 36px;
     padding-inline: 0;
 
     overflow-x: auto;
@@ -470,17 +583,17 @@ h2 {
     /* contentがないと::beforeと::afterは生成されない */
     content:"";
     /* flex: flex-grow flex-shrink flex-basis; */
-    flex:0 0 calc(50% - var(--chord-size) / 2 - var(--track-gap));
+    flex:0 0 calc(50% - var(--chord-width) / 2 - var(--track-gap));
 }
 
 /* セル */
 .position-chord {
     flex-shrink: 0;
-    width: var(--chord-size);
-    height: var(--chord-size);
+    width: var(--chord-width);
+    height: var(--chord-height);
 
     border: 3px solid var(--accent);
-    border-radius: 50%;
+    border-radius: 18px;
 
     background-color: var(--surface);
     color: var(--accent);
@@ -496,7 +609,7 @@ h2 {
 
     text-align: center;
     line-height: 1.05;
-    padding: 6px;
+    padding: 22px;
     box-sizing: border-box;
 
     position: relative;
@@ -505,7 +618,7 @@ h2 {
     /* 通常時の倍率 */
     transform: scale(1);
 
-    /* 円の中心から拡大する */
+    /* セルの中心から拡大する */
     transform-origin: center;
 
     /* 大きさと色を滑らかに変化させる */
@@ -518,9 +631,47 @@ h2 {
 }
 
 .chord-main-text {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
     max-width: 100%;
     white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+    text-align: center;
+    line-height: 1.08;
+}
+
+.chord-main-text.is-split {
+    flex-direction: column;
+    gap: 2px;
+}
+
+.chord-root-text,
+.chord-suffix-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+    text-align: center;
+}
+
+.chord-suffix-text {
+    font-size: 0.78em;
+}
+
+.chord-line-text {
+    display: inline-block;
+    max-width: none;
+    white-space: nowrap;
+    text-align: center;
 }
 
 .chord-tension-text {
@@ -530,8 +681,9 @@ h2 {
 
     font-size: 0.7em;
     line-height: 1.05;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
 }
 
 /* セル：マウスオーバー */
@@ -550,7 +702,7 @@ h2 {
 
     box-shadow:0 8px 20px rgba(67, 124, 110, 0.25);
 
-    /* 拡大した円を手前に表示 */
+    /* 拡大したセルを手前に表示 */
     z-index: 1;
 }
 
@@ -599,10 +751,10 @@ h2 {
 
 /* セルの配置スペースを管理する透明な外箱 */
 .cell-slot {
-    flex: 0 0 var(--chord-size);
+    flex: 0 0 var(--chord-width);
 
-    width: var(--chord-size);
-    height: var(--chord-size);
+    width: var(--chord-width);
+    height: var(--chord-height);
     min-width: 0;
 
     display: flex;
@@ -611,7 +763,7 @@ h2 {
 
     position: relative;
 
-    /* 円を切り取らない */
+    /* セルと推薦欄を切り取らない */
     overflow: visible;
 }
 
@@ -619,7 +771,7 @@ h2 {
 .floating-recommendations {
     position: absolute;
     left: 50%;
-    bottom: calc(100% + 18px);
+    bottom: calc(100% + 24px);
     transform: translateX(-50%);
 
     display: flex;
@@ -631,12 +783,30 @@ h2 {
     pointer-events: auto;
 }
 
-/* 推薦コード1件分の小さい円 */
+.floating-recommendations:not(.is-loading):not(.has-error)::before {
+    content: "推薦コード";
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 4px);
+    transform: translateX(-50%);
+
+    color: var(--accent-faint);
+    font-size: 13px;
+    font-weight: 700;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    letter-spacing: 0;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* 推薦コード1件分の横長チップ */
 .floating-recommendation-cell {
-    flex: 0 0 44px;
-    width: 44px;
-    height: 44px;
-    padding: 4px;
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 58px;
+    max-width: 176px;
+    height: 34px;
+    padding: 0 12px;
     box-sizing: border-box;
 
     display: inline-flex;
@@ -644,15 +814,17 @@ h2 {
     justify-content: center;
 
     border: 2px solid var(--rec-border);
-    border-radius: 50%;
+    border-radius: 999px;
     background-color: var(--rec-bg);
-    color: var(--rec-text);
+    color: var(--accent-strong-text);
 
     font-family: "Times New Roman";
-    font-size: 12px;
+    font-size: 15px;
     line-height: 1;
     text-align: center;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: pointer;
 
     box-shadow: 0 6px 14px rgba(67, 124, 110, 0.18);
@@ -667,6 +839,17 @@ h2 {
     transform: translateY(-2px) scale(1.06);
     background-color: var(--rec-hover);
     box-shadow: 0 8px 17px rgba(67, 124, 110, 0.24);
+}
+
+.floating-recommendations.is-shuffled .floating-recommendation-cell {
+    border-color: var(--shuffle-border);
+    background-color: var(--shuffle-bg);
+    color: var(--shuffle-text);
+}
+
+.floating-recommendations.is-shuffled .floating-recommendation-cell:hover:not(:disabled) {
+    background-color: var(--shuffle-hover);
+    box-shadow: 0 8px 17px rgba(55, 69, 130, 0.22);
 }
 
 .floating-recommendation-cell:active:not(:disabled) {
@@ -698,6 +881,114 @@ h2 {
     color: var(--error-text);
 }
 
+.chord-edit-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 12px 14px 14px;
+
+    border-top: 1px solid rgba(67, 124, 110, 0.18);
+    background-color: var(--strip-bg);
+}
+
+.compact-control,
+.tension-control {
+    width: 100%;
+}
+
+.compact-control,
+.tension-control {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    padding: 10px;
+    border-radius: 14px;
+    background-color: var(--surface-translucent);
+}
+
+.compact-control label,
+.part-title,
+.input-group label,
+.template-controls label,
+.recommendation-controls label {
+    color: var(--accent-muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.native-select-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.single-choice-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.single-choice-group button,
+.tension-options label {
+    height: 30px;
+    padding: 0 10px;
+
+    border: 1px solid var(--control-border);
+    border-radius: 999px;
+    background-color: var(--surface);
+    color: var(--accent-strong-text);
+
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        border-color 150ms,
+        background-color 150ms,
+        color 150ms,
+        box-shadow 150ms;
+}
+
+.single-choice-group button:hover,
+.tension-options label:hover {
+    border-color: var(--accent);
+    box-shadow: 0 4px 10px rgba(67, 124, 110, 0.1);
+}
+
+.single-choice-group button.is-selected,
+.tension-options label.is-selected,
+.tension-options label:has(input:checked) {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--on-accent);
+}
+
+.tension-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.tension-options label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    position: relative;
+}
+
+.tension-options input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
 @keyframes show-recommendation-cell {
     0% {
         opacity: 0;
@@ -718,7 +1009,7 @@ h2 {
         cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 外箱の中にある円を同時に表示・拡大する */
+/* 外箱の中にあるセルを同時に表示・拡大する */
 .cell-slot.is-inserting .position-chord {
     animation:
         reveal-inserted-cell
@@ -734,12 +1025,12 @@ h2 {
     }
 
     100% {
-        flex-basis: var(--chord-size);
-        width: var(--chord-size);
+        flex-basis: var(--chord-width);
+        width: var(--chord-width);
     }
 }
 
-/* 円は真円を保ったまま拡大する */
+/* セルを拡大表示する */
 @keyframes reveal-inserted-cell {
     0% {
         opacity: 0;
@@ -788,6 +1079,11 @@ h2 {
 
 /* 削除ボタン */
 #delete-cell-btn {
+    position: absolute;
+    top: 108px;
+    right: 18px;
+    z-index: 3;
+    height: 32px;
     padding: 8px 14px;
 
     border: 1px solid var(--danger);
@@ -805,6 +1101,114 @@ h2 {
 #delete-cell-btn:hover {
     background-color: var(--danger);
     color: white;
+}
+
+.editor-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+.editor-main {
+    min-width: 0;
+}
+
+.editor-side {
+    margin: 0 24px 32px;
+}
+
+.save-section {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 13px;
+    padding: 16px;
+
+    border: 1px solid rgba(67, 124, 110, 0.22);
+    border-radius: 14px;
+    background-color: var(--surface-translucent);
+}
+
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.input-group input,
+.input-group textarea {
+    width: 100%;
+    min-height: 36px;
+    box-sizing: border-box;
+    padding: 8px 11px;
+
+    border: 1px solid var(--control-border);
+    border-radius: 10px;
+    background-color: var(--input-bg);
+    color: var(--input-text);
+
+    font: inherit;
+    outline: none;
+    transition:
+        border-color 150ms,
+        box-shadow 150ms,
+        background-color 150ms;
+}
+
+.input-group textarea {
+    min-height: 72px;
+    max-height: 88px;
+    resize: vertical;
+}
+
+.input-group input:focus,
+.input-group textarea:focus {
+    border-color: var(--accent);
+    background-color: var(--surface);
+    box-shadow: 0 0 0 3px rgba(67, 124, 110, 0.12);
+}
+
+.save-btn {
+    height: 38px;
+    align-self: flex-start;
+    font-size: 15px;
+}
+
+.save-status {
+    min-height: 20px;
+    margin: -2px 0 0;
+    padding: 8px 11px;
+    border-radius: 10px;
+    color: transparent;
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+.save-status:empty {
+    min-height: 0;
+    padding: 0;
+}
+
+.save-status.is-success {
+    background-color: rgba(67, 124, 110, 0.1);
+    color: var(--accent-strong-text);
+}
+
+.save-status.is-warning,
+.save-status.is-error {
+    background-color: rgba(180, 80, 80, 0.1);
+    color: var(--save-error-text);
+}
+
+@media (max-width: 900px) {
+    .chord-edit-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .save-section {
+        gap: 12px;
+    }
 }
 
 /*=====テーマ切り替えボタン=====*/

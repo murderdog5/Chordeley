@@ -71,134 +71,152 @@
                             contenteditable="plaintext-only"
                             role="textbox"
                             aria-label="コード進行のタイトル"
-                            data-placeholder="Progression"
+                            data-placeholder="ここにタイトルを入力"
                             spellcheck="false"
                         ></span>
-                        <!-- ズーム、イン！ -->
-                        <div class="zoom-controls">
-                            <button type="button" id="zoom-out-btn">−</button>
-                            <span id="zoom-level">100%</span>
-                            <button type="button" id="zoom-in-btn">＋</button>
+                        <div class="stage-controls">
+                            <div class="recommendation-controls">
+                                <label for="model-select">Model</label>
+                                <select id="model-select">
+                                    <option value="pitch12_full_v1_epoch2" selected>Pitch12 full epoch2</option>
+                                    <option value="replacement_rerank_v0">Replacement rerank</option>
+                                    <option value="masked_label_pitch_v1">Masked Label+Pitch</option>
+                                    <option value="masked_pitch_only_v1">Masked Pitch-only</option>
+                                    <option value="pitchclass2vec_transformer_v1">Pitchclass2vec Transformer</option>
+                                    <option value="pitchclass2vec_bilstm_attention_v1">Pitchclass2vec BiLSTM+Attention</option>
+                                    <option value="context_bigram_baseline">Context count</option>
+                                    <option value="next_chord_gpt2_label">Next-chord GPT-2</option>
+                                    <option value="pitch_neighbor_baseline">Pitch neighbor</option>
+                                </select>
+                                <label for="gamma-slider">Adventure</label>
+                                <input
+                                    type="range"
+                                    id="gamma-slider"
+                                    min="0"
+                                    max="1"
+                                    step="0.05"
+                                    value="0.1"
+                                />
+                                <span id="gamma-value">10%</span>
+                                <label for="recommend-root-select">Root</label>
+                                <select id="recommend-root-select" title="推薦候補のroot音高を固定">
+                                    <option value="">指定なし</option>
+                                    <option value="C">C</option>
+                                    <option value="Db">Db</option>
+                                    <option value="D">D</option>
+                                    <option value="Eb">Eb</option>
+                                    <option value="E">E</option>
+                                    <option value="F">F</option>
+                                    <option value="F#">F#</option>
+                                    <option value="G">G</option>
+                                    <option value="Ab">Ab</option>
+                                    <option value="A">A</option>
+                                    <option value="Bb">Bb</option>
+                                    <option value="B">B</option>
+                                </select>
+                                <button
+                                    type="button"
+                                    id="shuffle-recommend-btn"
+                                    class="recommendation-shuffle-btn"
+                                    title="冒険度で決まる順位範囲から3つをランダムに再表示"
+                                >Reroll</button>
+                            </div>
+                            <div class="template-controls" aria-label="Template progressions">
+                                <label for="template-select">Add Template Progression</label>
+                                <select id="template-select" title="テンプレート進行をカーソル位置に追加">
+                                    <option value="">テンプレートを追加</option>
+                                    <option value="canon">カノン進行</option>
+                                    <option value="komuro">小室進行</option>
+                                    <option value="oudou">王道進行</option>
+                                    <option value="marusa">丸サ進行</option>
+                                </select>
+                            </div>
+
                         </div>
                     </div>
 
+                    <button type="button" id="delete-cell-btn">選択中のセルを削除</button>
+
                     <div id="chord-track" class="chord-track"></div>
+
+                    <section class="chord-edit-strip" aria-label="コード編集">
+                    <div class="compact-control">
+                        <label for="root-select">Root</label>
+                        <select id="root-select">
+                            <option value="C">C</option>
+                            <option value="Db">Db</option>
+                            <option value="D">D</option>
+                            <option value="Eb">Eb</option>
+                            <option value="E">E</option>
+                            <option value="F">F</option>
+                            <option value="F#">F#</option>
+                            <option value="G">G</option>
+                            <option value="Ab">Ab</option>
+                            <option value="A">A</option>
+                            <option value="Bb">Bb</option>
+                            <option value="B">B</option>
+                        </select>
+                    </div>
+
+                    <div class="compact-control">
+                        <label for="third-select">Third</label>
+                        <select id="third-select">
+                            <option value="maj">maj</option>
+                            <option value="min">min</option>
+                            <option value="sus2">sus2</option>
+                            <option value="sus4">sus4</option>
+                            <option value="no3d">no3rd</option>
+                        </select>
+                    </div> 
+
+                    <div class="compact-control">
+                        <label for="fifth-select">Fifth</label>
+                        <select id="fifth-select">
+                            <option value="perfect">perfect</option>
+                            <option value="dim">b5</option>
+                            <option value="aug">#5</option>
+                        </select>
+                    </div>
+
+                    <div class="compact-control">
+                        <label for="seventh-select">Seventh</label>
+                        <select id="seventh-select">
+                            <option value="none">none</option>
+                            <option value="min7">7</option>
+                            <option value="maj7">maj7</option>
+                        </select>
+                    </div>
+
+                    <div class="tension-control">
+                        <div class="part-title" id="tension-summary">Tension: none</div>
+
+                        <div class="tension-options">
+                            <label>
+                                <input type="checkbox" class="tension-checkbox" value="9">9
+                            </label>
+                            <label>
+                                <input type="checkbox" class="tension-checkbox" value="11">11
+                            </label>
+                            <label>
+                                <input type="checkbox" class="tension-checkbox" value="13">13
+                            </label>
+                            <label>
+                                <input type="checkbox" class="tension-checkbox" value="b9">b9
+                            </label>
+                            <label>
+                                <input type="checkbox" class="tension-checkbox" value="#9">#9
+                            </label>
+                            <label>
+                                <input type="checkbox" class="tension-checkbox" value="#11">#11
+                            </label>
+                            <label>
+                                <input type="checkbox" class="tension-checkbox" value="b13">b13
+                            </label>
+                        </div>
+                    </div>
+                    </section>
                     
                 </section>
-                
-                <!-- 削除ボタン -->
-                <button type="button" id="delete-cell-btn">選択中のセルを削除</button>
-
-
-                <!-- ルート音 -->
-                <div class="compact-control">
-                    <label for="root-select">ルート</label>
-                    <select id="root-select">
-                        <option value="C">C</option>
-                        <option value="Db">Db</option>
-                        <option value="D">D</option>
-                        <option value="Eb">Eb</option>
-                        <option value="E">E</option>
-                        <option value="F">F</option>
-                        <option value="F#">F#</option>
-                        <option value="G">G</option>
-                        <option value="Ab">Ab</option>
-                        <option value="A">A</option>
-                        <option value="Bb">Bb</option>
-                        <option value="B">B</option>
-                    </select>
-                </div>
-
-                <!-- <section class="chord-section">
-                    <h2>ルート音</h2>
-                    <div class="btn-grid root-grid">
-                        <button type="button" class="chord-btn">C</button>
-                        <button type="button" class="chord-btn">Db</button>
-                        <button type="button" class="chord-btn">D</button>
-                        <button type="button" class="chord-btn">Eb</button>
-                        <button type="button" class="chord-btn">E</button>
-                        <button type="button" class="chord-btn">F</button>
-                        <button type="button" class="chord-btn">F#</button>
-                        <button type="button" class="chord-btn">G</button>
-                        <button type="button" class="chord-btn">Ab</button>
-                        <button type="button" class="chord-btn">A</button>
-                        <button type="button" class="chord-btn">Bb</button>
-                        <button type="button" class="chord-btn">B</button>
-                    </div>
-                 </section> -->
-
-                <!-- コードの種類 -->
-                <div class="compact-control">
-                    <label for="quality-select">種類</label>
-
-                    <select id="quality-select">
-                        <option value="maj">maj</option>
-                        <option value="min">min</option>
-                        <option value="7">7</option>
-                        <option value="maj7">maj7</option>
-                        <option value="min7">min7</option>
-                        <option value="dim">dim</option>
-                        <option value="aug">aug</option>
-                        <option value="sus4">sus4</option>
-                    </select>
-                </div> 
-
-                <!-- <section class="chord-section">
-                    <h2>コードの種類</h2>
-
-                    <div class="btn-grid quality-grid">
-                        <button type="button" class="quality-btn">maj</button>
-                        <button type="button" class="quality-btn">min</button>
-                        <button type="button" class="quality-btn">7</button>
-                        <button type="button" class="quality-btn">maj7</button>
-                        <button type="button" class="quality-btn">min7</button>
-                        <button type="button" class="quality-btn">dim</button>
-                        <button type="button" class="quality-btn">aug</button>
-                        <button type="button" class="quality-btn">sus4</button>
-                    </div>
-                </section> -->
-
-                <!-- テンション -->
-                <details class="tension-dropdown">
-                    <summary id="tension-summary">テンション：なし</summary>
-
-                    <div class="tension-options">
-                        <label>
-                            <input type="checkbox" class="tension-checkbox" value="9">9
-                        </label>
-                        <label>
-                            <input type="checkbox" class="tension-checkbox" value="11">11
-                        </label>
-                        <label>
-                            <input type="checkbox" class="tension-checkbox" value="13">13
-                        </label>
-                        <label>
-                            <input type="checkbox" class="tension-checkbox" value="b9">b9
-                        </label>
-                        <label>
-                            <input type="checkbox" class="tension-checkbox" value="#9">#9
-                        </label>
-                        <label>
-                            <input type="checkbox" class="tension-checkbox" value="#11">#11
-                        </label>
-                        <label>
-                            <input type="checkbox" class="tension-checkbox" value="b13">b13
-                        </label>
-                    </div>
-                </details>
-                <!-- <section class="chord-section">
-                    <h2>テンション</h2>
-
-                    <div class="btn-grid tension-grid">
-                        <button type="button" class="tension-btn">9</button>
-                        <button type="button" class="tension-btn">11</button>
-                        <button type="button" class="tension-btn">13</button>
-                        <button type="button" class="tension-btn">b9</button>
-                        <button type="button" class="tension-btn">#9</button>
-                        <button type="button" class="tension-btn">#11</button>
-                        <button type="button" class="tension-btn">b13</button>
-                    </div>
-                </section> -->
                 
             </section>
             
@@ -207,8 +225,6 @@
 
             <!-- 保存情報 -->
             <section class="save-section">
-                <h2>進行を保存</h2>
-
                 <div class="input-group">
                 <label for="key-input">キー</label>
                 <input
@@ -216,15 +232,6 @@
                     id="key-input"
                     placeholder="例：C major"
                 />
-                </div>
-
-                <div class="input-group">
-                <label for="memo-input">メモ・備考</label>
-                <textarea
-                    id="memo-input"
-                    rows="5"
-                    placeholder="曲名、使用場面、感じた印象など"
-                ></textarea>
                 </div>
 
                 <div class="input-group">
@@ -236,9 +243,19 @@
                 />
                 </div>
 
+                <div class="input-group">
+                <label for="memo-input">概要</label>
+                <textarea
+                    id="memo-input"
+                    rows="5"
+                    placeholder="曲名、使用場面、感じた印象など"
+                ></textarea>
+                </div>
+
                 <button type="button" class="save-btn" id="save-btn">
                 コード進行を保存
                 </button>
+                <p id="save-status" class="save-status" aria-live="polite"></p>
             </section>
             </aside>
         </main>

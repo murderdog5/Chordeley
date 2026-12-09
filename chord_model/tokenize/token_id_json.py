@@ -71,4 +71,7 @@ with open(f"{output_dir}/vocab.json", "w", encoding="utf-8") as f:
 with open(f"{output_dir}/vocab_decoder.json", "w", encoding="utf-8") as f:
     json.dump(id_to_token, f, ensure_ascii=False)
 
-print("保存完了: songs.json / vocab.json / vocab_decoder.json")
+with open(f"{output_dir}/token_counts.json", "w", encoding="utf-8") as f:
+    json.dump(dict(counter), f, ensure_ascii=False)
+
+print("保存完了: songs.json / vocab.json / vocab_decoder.json / token_counts.json")
