@@ -363,6 +363,16 @@ h2 {
     font-variant-numeric: tabular-nums;
 }
 
+.template-controls {
+    display: flex;
+    align-items: center;
+    flex-direction: row;
+    gap: 8px;
+    font-size: 13px;
+    color: rgb(67, 124, 110);
+}
+
+.template-controls select,
 .recommendation-shuffle-btn {
     height: 32px;
     padding: 0 10px;
@@ -378,6 +388,11 @@ h2 {
         border-color 150ms;
 }
 
+.template-controls label {
+    white-space: nowrap;
+}
+
+.template-controls select:hover,
 .recommendation-shuffle-btn:hover {
     border-color: rgb(67, 124, 110);
 }
@@ -782,6 +797,7 @@ h2 {
 .compact-control label,
 .part-title,
 .input-group label,
+.template-controls label,
 .recommendation-controls label {
     color: rgba(67, 124, 110, 0.72);
     font-size: 13px;

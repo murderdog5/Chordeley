@@ -24,7 +24,51 @@ const gamma_slider = document.getElementById("gamma-slider");
 const gamma_value = document.getElementById("gamma-value");
 const recommend_root_select = document.getElementById("recommend-root-select");
 const shuffle_recommend_button = document.getElementById("shuffle-recommend-btn");
+const template_select = document.getElementById("template-select");
 const slot_choice_selects = [root_select, third_select, fifth_select, seventh_select];
+
+const progressionTemplates = {
+    canon: {
+        name: "カノン進行",
+        chords: [
+            { root: "C", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
+            { root: "G", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
+            { root: "A", third: "min", fifth: "perfect", seventh: "none", tensions: [] },
+            { root: "E", third: "min", fifth: "perfect", seventh: "none", tensions: [] },
+            { root: "F", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
+            { root: "C", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
+            { root: "F", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
+            { root: "G", third: "maj", fifth: "perfect", seventh: "none", tensions: [] }
+        ]
+    },
+    komuro: {
+        name: "小室進行",
+        chords: [
+            { root: "A", third: "min", fifth: "perfect", seventh: "none", tensions: [] },
+            { root: "F", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
+            { root: "G", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
+            { root: "C", third: "maj", fifth: "perfect", seventh: "none", tensions: [] }
+        ]
+    },
+    oudou: {
+        name: "王道進行",
+        chords: [
+            { root: "F", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
+            { root: "G", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
+            { root: "E", third: "min", fifth: "perfect", seventh: "none", tensions: [] },
+            { root: "A", third: "min", fifth: "perfect", seventh: "none", tensions: [] }
+        ]
+    },
+    marusa: {
+        name: "丸サ進行",
+        chords: [
+            { root: "F", third: "maj", fifth: "perfect", seventh: "maj7", tensions: [] },
+            { root: "E", third: "maj", fifth: "perfect", seventh: "min7", tensions: [] },
+            { root: "A", third: "min", fifth: "perfect", seventh: "min7", tensions: [] },
+            { root: "C", third: "maj", fifth: "perfect", seventh: "min7", tensions: [] }
+        ]
+    }
+};
 
 // どの入力項目が変わっても、選択中セルを即座に更新する
 root_select.addEventListener("change", updateSelectedChordFromControls);
@@ -54,6 +98,16 @@ if (shuffle_recommend_button) {
     });
 }
 
+
+if (template_select) {
+    template_select.addEventListener("change", function() {
+        if (!template_select.value) {
+            return;
+        }
+        insertTemplateProgression(template_select.value);
+        template_select.value = "";
+    });
+}
 
 function syncSelectChoiceButtons(select) {
     const group = select.nextElementSibling;
@@ -105,9 +159,34 @@ function syncTensionChoiceButtons() {
     });
 }
 
+function cloneChord(chord) {
+    return normalizeChord(chord);
+}
+
 function isBlankChord(chord) {
     const normalizedChord = normalizeChord(chord);
     return !normalizedChord.root && normalizedChord.tensions.length === 0;
+}
+
+function insertTemplateProgression(templateId) {
+    const template = progressionTemplates[templateId];
+
+    if (!template) {
+        return;
+    }
+
+    const insertIndex = Math.max(0, Math.min(selectedChordIndex, progression.length));
+    const templateChords = template.chords.map(cloneChord);
+    const replaceCount = isBlankChord(progression[insertIndex]) ? 1 : 0;
+
+    clearFloatingRecommendations();
+    progression.splice(insertIndex, replaceCount, ...templateChords);
+    selectedChordIndex = insertIndex;
+
+    renderProgression(insertIndex);
+    loadRecommendations();
+
+    console.log(`${template.name}を追加しました:`, progression);
 }
 
 function blankChord() {
