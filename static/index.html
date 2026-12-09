@@ -6,10 +6,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="style.css" />
     <title>Chordeley</title>
+    <!-- 画面が表示される前にテーマを決め、白→黒のちらつきを防ぐ -->
+    <script>
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem("chordeley-theme");
+        } catch (e) {}
+        if (theme !== "light" && theme !== "dark") {
+          theme = window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="home">
         <div id ="contentsbar">
+            <button type="button" class="theme-toggle" aria-label="ダークモード切り替え"></button>
         </div>
         <div id = "sidebar">
             <button id="add">+ 新しく進行を追加</button>
@@ -39,6 +55,7 @@
         <!--画面上部-->
         <header class="edit-header">
             <button type="button" id="back-btn">←一覧へ戻る</button>
+            <button type="button" class="theme-toggle" aria-label="ダークモード切り替え"></button>
         </header>
 
         <!--作成画面全体-->

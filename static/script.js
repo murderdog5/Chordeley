@@ -1,3 +1,54 @@
+// ===== ダークモード =====
+// 選んだテーマは localStorage に "light" か "dark" で保存する
+// 未保存のときは、OSの設定（ダーク／ライト）に合わせる
+const THEME_STORAGE_KEY = "chordeley-theme";
+const theme_toggles = document.querySelectorAll(".theme-toggle");
+const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+function getSavedTheme() {
+    try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        return saved === "light" || saved === "dark" ? saved : null;
+    } catch (error) {
+        return null;
+    }
+}
+
+function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+
+    // ボタンには「押すと切り替わる先」のアイコンを表示する
+    theme_toggles.forEach(function(button) {
+        const isDark = theme === "dark";
+        button.textContent = isDark ? "☀" : "☾";
+        button.title = isDark ? "ライトモードにする" : "ダークモードにする";
+        button.setAttribute("aria-pressed", String(isDark));
+    });
+}
+
+theme_toggles.forEach(function(button) {
+    button.addEventListener("click", function() {
+        const nextTheme =
+            document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        applyTheme(nextTheme);
+
+        try {
+            localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+        } catch (error) {
+            // 保存できない環境でも、表示の切り替えだけは行う
+        }
+    });
+});
+
+// 自分で選んでいないときは、OSの設定変更に追従する
+systemDarkQuery.addEventListener("change", function(event) {
+    if (getSavedTheme() === null) {
+        applyTheme(event.matches ? "dark" : "light");
+    }
+});
+
+applyTheme(getSavedTheme() || (systemDarkQuery.matches ? "dark" : "light"));
+
 let selectedRoot = null;
 let selectedQuality = "maj";
 let selectedTensions = []; 
