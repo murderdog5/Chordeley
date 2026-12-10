@@ -195,6 +195,12 @@ h1{
     gap: 8px;
 }
 
+/* 一覧のボタンは文字を折り返さない（「✎ 編集」が2行にならないように） */
+.action-buttons button {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
 .edit-progression-btn,
 .delete-btn {
     display: inline-flex;
@@ -940,6 +946,11 @@ h2 {
 .compact-control,
 .tension-control {
     width: 100%;
+}
+
+/* よく使うコード：編集欄の上に横いっぱいで置く */
+.quality-presets {
+    grid-column: 1 / -1;
 }
 
 .compact-control,

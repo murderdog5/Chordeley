@@ -201,6 +201,78 @@ function enhanceSelectAsSingleChoice(select) {
 
 slot_choice_selects.forEach(enhanceSelectAsSingleChoice);
 
+// ===== よく使うコード（ワンボタン） =====
+// 例：Root が A のとき「m7」を押す → Am7（min・perfect・7・テンションなし）
+// 6 と dim7 は、今の入力方法と同じく「13」のテンションで表す
+const QUALITY_PRESETS = [
+    { label: "maj",   third: "maj",  fifth: "perfect", seventh: "none", tensions: [] },
+    { label: "m",     third: "min",  fifth: "perfect", seventh: "none", tensions: [] },
+    { label: "7",     third: "maj",  fifth: "perfect", seventh: "min7", tensions: [] },
+    { label: "maj7",  third: "maj",  fifth: "perfect", seventh: "maj7", tensions: [] },
+    { label: "m7",    third: "min",  fifth: "perfect", seventh: "min7", tensions: [] },
+    { label: "mMaj7", third: "min",  fifth: "perfect", seventh: "maj7", tensions: [] },
+    { label: "m7b5",  third: "min",  fifth: "dim",     seventh: "min7", tensions: [] },
+    { label: "dim",   third: "min",  fifth: "dim",     seventh: "none", tensions: [] },
+    { label: "dim7",  third: "min",  fifth: "dim",     seventh: "none", tensions: ["13"] },
+    { label: "aug",   third: "maj",  fifth: "aug",     seventh: "none", tensions: [] },
+    { label: "sus2",  third: "sus2", fifth: "perfect", seventh: "none", tensions: [] },
+    { label: "sus4",  third: "sus4", fifth: "perfect", seventh: "none", tensions: [] },
+    { label: "7sus4", third: "sus4", fifth: "perfect", seventh: "min7", tensions: [] },
+    { label: "6",     third: "maj",  fifth: "perfect", seventh: "none", tensions: ["13"] },
+    { label: "m6",    third: "min",  fifth: "perfect", seventh: "none", tensions: ["13"] },
+    { label: "add9",  third: "maj",  fifth: "perfect", seventh: "none", tensions: ["9"] }
+];
+
+const quality_preset_group = document.getElementById("quality-preset-group");
+
+function currentControlTensions() {
+    return Array.from(tension_checkboxes)
+        .filter(function(checkbox) { return checkbox.checked; })
+        .map(function(checkbox) { return checkbox.value; })
+        .sort();
+}
+
+// 今の編集欄と同じ形のボタンを選択状態にする
+function syncQualityPresets() {
+    if (!quality_preset_group) {
+        return;
+    }
+    const tensions = currentControlTensions().join(",");
+    quality_preset_group.querySelectorAll("button").forEach(function(button) {
+        const preset = QUALITY_PRESETS[Number(button.dataset.index)];
+        button.classList.toggle("is-selected",
+            preset.third === third_select.value &&
+            preset.fifth === fifth_select.value &&
+            preset.seventh === seventh_select.value &&
+            [...preset.tensions].sort().join(",") === tensions);
+    });
+}
+
+function applyQualityPreset(preset) {
+    third_select.value = preset.third;
+    fifth_select.value = preset.fifth;
+    seventh_select.value = preset.seventh;
+    slot_choice_selects.forEach(syncSelectChoiceButtons);
+    tension_checkboxes.forEach(function(checkbox) {
+        checkbox.checked = preset.tensions.includes(checkbox.value);
+    });
+    syncTensionChoiceButtons();
+    updateSelectedChordFromControls();
+}
+
+if (quality_preset_group) {
+    QUALITY_PRESETS.forEach(function(preset, index) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.index = String(index);
+        button.textContent = preset.label;
+        button.addEventListener("click", function() {
+            applyQualityPreset(preset);
+        });
+        quality_preset_group.appendChild(button);
+    });
+}
+
 function syncTensionChoiceButtons() {
     tension_checkboxes.forEach(function(checkbox) {
         const label = checkbox.closest("label");
@@ -1085,6 +1157,7 @@ function updateSelectedChordFromControls() {
     setChordCellContent(selectedButton, progression[selectedChordIndex]);
     fitChordText(selectedButton);
     updateTensionSummary();
+    syncQualityPresets();
     updateMidiAvailability();
 
     console.log("更新後のコード進行:", progression);
@@ -1112,6 +1185,7 @@ function syncControlsWithSelectedChord() {
     });
 
     updateTensionSummary();
+    syncQualityPresets();
 }
 
 // 最新の推薦リクエストを識別する番号
