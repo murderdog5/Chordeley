@@ -41,20 +41,27 @@ from chord_model.pitch12_pair_bilstm import (
     pair_ids_for_info,
 )
 
+# 読み込めなかった部品とその理由（まとめたアプリ Chordeley.exe で部品が欠けたときに調べる用。
+# GET /recommend/models の runtime.import_errors に出る。例：{"torch": "OSError: [WinError 126] ..."}）
+import_errors: dict[str, str] = {}
+
 try:
     import numpy as np
-except Exception:  # pragma: no cover
+except Exception as exc:  # pragma: no cover
     np = None
+    import_errors["numpy"] = f"{type(exc).__name__}: {exc}"
 
 try:  # Optional in lightweight runtimes.
     import torch
-except Exception:  # pragma: no cover - exercised only when dependencies miss.
+except Exception as exc:  # pragma: no cover - exercised only when dependencies miss.
     torch = None
+    import_errors["torch"] = f"{type(exc).__name__}: {exc}"
 
 try:  # Optional; only the legacy GPT-2 baseline needs Transformers.
     from transformers import GPT2LMHeadModel
-except Exception:  # pragma: no cover - exercised only when dependencies miss.
+except Exception as exc:  # pragma: no cover - exercised only when dependencies miss.
     GPT2LMHeadModel = None
+    import_errors["transformers"] = f"{type(exc).__name__}: {exc}"
 
 
 CHORD_MODEL_DIR = Path(__file__).resolve().parent
@@ -513,6 +520,7 @@ def available_models() -> list[dict[str, Any]]:
 
 def runtime_status() -> dict[str, Any]:
     return {
+        "import_errors": import_errors,
         "model_loaded": model is not None,
         "model_load_error": model_load_error,
         "candidate_count": len(CANDIDATES),

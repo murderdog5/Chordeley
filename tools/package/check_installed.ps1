@@ -19,6 +19,8 @@ try {
     if (-not $models) { throw "API が返事をしません（exe が終了した：$($p.HasExited)）" }
     Write-Host "起動まで：約 $(($i + 1) * 2) 秒"
     $models.models | Format-Table id, uses_existing_checkpoint -AutoSize | Out-String | Write-Host
+    Write-Host "読み込めなかった部品：$($models.runtime.import_errors | ConvertTo-Json -Compress)"
+    Write-Host "GPT-2 の読み込み：$($models.runtime.model_load_error)"
     $gpt2 = $models.models | Where-Object { $_.id -eq "next_chord_gpt2_label" }
     if (-not $gpt2.uses_existing_checkpoint) { throw "GPT-2 のモデル（best_model）を読めていません" }
 
