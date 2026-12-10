@@ -210,7 +210,7 @@ const QUALITY_PRESETS = [
     { label: "7",     third: "maj",  fifth: "perfect", seventh: "min7", tensions: [] },
     { label: "maj7",  third: "maj",  fifth: "perfect", seventh: "maj7", tensions: [] },
     { label: "m7",    third: "min",  fifth: "perfect", seventh: "min7", tensions: [] },
-    { label: "mMaj7", third: "min",  fifth: "perfect", seventh: "maj7", tensions: [] },
+    { label: "mM7",   third: "min",  fifth: "perfect", seventh: "maj7", tensions: [] },
     { label: "m7b5",  third: "min",  fifth: "dim",     seventh: "min7", tensions: [] },
     { label: "dim",   third: "min",  fifth: "dim",     seventh: "none", tensions: [] },
     { label: "dim7",  third: "min",  fifth: "dim",     seventh: "none", tensions: ["13"] },
