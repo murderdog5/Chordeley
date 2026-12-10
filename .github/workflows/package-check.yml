@@ -1,0 +1,80 @@
+# アプリを Chordeley.exe にまとめられるか、入れた exe が起動して推薦・保存できるかを GitHub の Windows で確かめる
+# （推薦モデルは GitHub にある best_model だけで確かめる。他の PC に入れる本番の zip は、自分の PC で make_package.bat を実行して作る）
+name: Package check (Windows)
+
+on:
+  push:
+    paths:
+      - "main.py"
+      - "api.py"
+      - "database.py"
+      - "app_paths.py"
+      - "midi_export.py"
+      - "chord_model/*.py"
+      - "static/**"
+      - "tools/package/**"
+      - "make_package.bat"
+      - ".github/workflows/package-check.yml"
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: パッケージを作る（VST なし）
+        shell: powershell
+        run: .\tools\package\make_package.ps1 -SkipVst -Python (Get-Command python).Source
+
+      - name: 入れる
+        shell: powershell
+        run: .\dist\Chordeley-Package\install.ps1 -NoPause
+
+      - name: 起動して、推薦・保存・MIDI を確かめる
+        shell: powershell
+        run: |
+          $exe = Join-Path $env:ProgramFiles "Chordeley\Chordeley.exe"
+          if (-not (Test-Path $exe)) { throw "Chordeley.exe が入っていません" }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "Chordeley.lnk"))) { throw "デスクトップのショートカットがありません" }
+
+          $p = Start-Process $exe -PassThru
+          $models = $null
+          for ($i = 0; $i -lt 90 -and -not $p.HasExited; $i++) {
+            Start-Sleep -Seconds 2
+            try { $models = Invoke-RestMethod -Uri http://127.0.0.1:8000/recommend/models -TimeoutSec 5; break } catch {}
+          }
+          $log = Join-Path $env:APPDATA "Chordeley\chordeley.log"
+          if (Test-Path $log) { Write-Host "---- chordeley.log ----"; Get-Content $log -Tail 60 }
+          if (-not $models) { throw "API が返事をしません（exe が終了した：$($p.HasExited)）" }
+          $models.models | Format-Table id, uses_existing_checkpoint -AutoSize | Out-String | Write-Host
+          $gpt2 = $models.models | Where-Object { $_.id -eq "next_chord_gpt2_label" }
+          if (-not $gpt2.uses_existing_checkpoint) { throw "GPT-2 のモデル（best_model）を読めていません" }
+
+          $chord = { param($root, $third) @{ root = $root; third = $third; fifth = "perfect"; seventh = "none"; tensions = @() } }
+          $body = @{ chords = @((& $chord "C" "maj"), (& $chord "G" "maj"), (& $chord "A" "min")); selected_index = 1; top_k = 3; model_id = "next_chord_gpt2_label" } | ConvertTo-Json -Depth 5
+          $rec = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/recommend -ContentType "application/json" -Body $body
+          Write-Host ("推薦：" + (($rec.recommendations | Select-Object -First 3 | ForEach-Object { $_.chord }) -join " / "))
+          if (@($rec.recommendations).Count -lt 1) { throw "推薦が返りません" }
+
+          $save = @{ title = "確認"; chords = @((& $chord "C" "maj")); key_root = "C"; memo = ""; tags = "" } | ConvertTo-Json -Depth 5
+          Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/save -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($save)) | Out-Null
+          $db = Join-Path $env:APPDATA "Chordeley\chordeley.db"
+          if (-not (Test-Path $db)) { throw "保存先 $db がありません" }
+          Write-Host "保存先：$db（$((Get-Item $db).Length) バイト）"
+
+          $midi = @{ title = "確認"; chords = @((& $chord "C" "maj"), (& $chord "A" "min")); voicing = "smooth"; register = 60; bass = $true } | ConvertTo-Json -Depth 5 -Compress
+          $data = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($midi)).TrimEnd("=").Replace("+", "-").Replace("/", "_")
+          $file = Join-Path $env:RUNNER_TEMP "check.mid"
+          Invoke-WebRequest -Uri "http://127.0.0.1:8000/midi?data=$data" -OutFile $file -UseBasicParsing
+          if ((Get-Item $file).Length -lt 50) { throw "MIDI が作れません" }
+          Write-Host "MIDI：$((Get-Item $file).Length) バイト"
+
+          Stop-Process -Id $p.Id -Force
+          $size = [math]::Round((Get-Item .\dist\Chordeley-Package.zip).Length / 1MB)
+          Write-Host "zip の大きさ（モデルは best_model だけ）：$size MB"

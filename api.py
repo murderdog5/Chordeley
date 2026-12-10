@@ -21,6 +21,9 @@ from chord_model.recommender import (
     runtime_status,
 )
 
+# 保存用の表がなければ作る（初めて起動した PC でも進行を保存できるように。すでにあれば何もしない）
+db.init_db()
+
 app = FastAPI()
 
 app.add_middleware(

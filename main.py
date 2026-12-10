@@ -1,10 +1,19 @@
-import webview
 import os
 import sys
 import tempfile
 import threading
 from pathlib import Path
 
+from app_paths import data_dir, resource_dir
+
+# Chordeley.exe（画面だけのアプリ）では、文字を書き出す先（コンソール）がない。
+# そのままだと uvicorn（API を動かす部品）が起動時に止まるので、%APPDATA%\Chordeley\chordeley.log に書く
+if sys.stdout is None or sys.stderr is None:
+    _log_file = open(data_dir() / "chordeley.log", "a", encoding="utf-8", buffering=1)
+    sys.stdout = sys.stdout or _log_file
+    sys.stderr = sys.stderr or _log_file
+
+import webview
 import uvicorn
 from api import app
 from midi_export import progression_to_midi, safe_filename
@@ -95,12 +104,14 @@ class Api:
 t = threading.Thread(target=run_api, daemon=True)
 t.start()
 
-html_path = os.path.join(os.path.dirname(__file__), "static", "index.html")
+# 画面のファイル。Chordeley.exe では exe と一緒のフォルダにある
+# as_uri() は「file:///C:/…」の形にし、日本語やスペースを含むフォルダ名でも開けるようにする
+html_path = resource_dir() / "static" / "index.html"
 
 api = Api()
 window = webview.create_window(
     title="Chordeley",
-    url=f"file://{html_path}",
+    url=html_path.as_uri(),
     width=1200,
     height=800,
     js_api=api,
