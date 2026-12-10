@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 import database as db
 from midi_export import progression_to_midi, safe_filename
+from chord_model.chord_grammar import parse_chord_label
 from chord_model.recommender import (
     DEFAULT_GAMMA,
     available_models,
@@ -78,6 +79,27 @@ def delete_progression(progression_id: int):
     return{"status":"ok"}
 
 
+def chord_parts(label):
+    """
+    推薦のコード名を部品にする。読めない名前（分数コードなど）は None。
+    例："Am7" → {"root_pc": 9, "root": "A", "third": "min", "fifth": "perfect", "seventh": "min7", "tensions": []}
+    """
+    try:
+        slots = parse_chord_label(str(label or ""))
+    except (ValueError, KeyError):
+        return None
+    if slots.bass is not None:
+        return None
+    return {
+        "root_pc": slots.root_pc,
+        "root": slots.root,
+        "third": slots.third,
+        "fifth": slots.fifth,
+        "seventh": slots.seventh,
+        "tensions": list(slots.tensions),
+    }
+
+
 @app.get("/recommend/models")
 def get_recommendation_models():
     return {
@@ -101,6 +123,10 @@ def get_recommendations(data: dict):
         candidate_pool_size=data.get("candidate_pool_size", 240),
         root_filter=data.get("root_filter"),
     )
+
+    # VST 版がコード名を読み解かなくて済むよう、部品（ルート・3度・5度・7度・テンション）も付ける
+    for item in result["recommendations"]:
+        item["parts"] = chord_parts(item.get("chord"))
 
     return {
         "recommendations": result["recommendations"],
@@ -126,7 +152,8 @@ def get_midi(data: str):
         raise HTTPException(status_code=400, detail="MIDIの元データが読めません")
 
     title = payload.get("title", "")
-    midi_bytes = progression_to_midi(payload.get("chords", []), title, voicing=payload.get("voicing", "stack"))
+    midi_bytes = progression_to_midi(payload.get("chords", []), title,
+                                     voicing=payload.get("voicing", "stack"), bass=bool(payload.get("bass")))
     filename = safe_filename(title) + ".mid"
 
     return Response(
@@ -149,7 +176,8 @@ POST /midi/save
 @app.post("/midi/save")
 def save_midi(data: dict):
     title = data.get("title", "")
-    midi_bytes = progression_to_midi(data.get("chords", []), title, voicing=data.get("voicing", "stack"))
+    midi_bytes = progression_to_midi(data.get("chords", []), title,
+                                     voicing=data.get("voicing", "stack"), bass=bool(data.get("bass")))
 
     folder = Path.home() / "Downloads"
     folder.mkdir(parents=True, exist_ok=True)

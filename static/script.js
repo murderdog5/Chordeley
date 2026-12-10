@@ -1481,6 +1481,24 @@ voicingSelect.addEventListener("change", function() {
     setMidiStatus(currentVoicing() === "close" ? "高さをそろえて書き出します" : "ルートから積んで書き出します");
 });
 
+// ベース音（ルートを一番下に足す）。オン・オフを localStorage に覚える
+const BASS_STORAGE_KEY = "chordeley-bass";
+const bassToggle = document.getElementById("bass-toggle");
+
+try {
+    bassToggle.checked = localStorage.getItem(BASS_STORAGE_KEY) === "on";
+} catch (error) {
+    // 保存できない環境では毎回オフから
+}
+bassToggle.addEventListener("change", function() {
+    try {
+        localStorage.setItem(BASS_STORAGE_KEY, bassToggle.checked ? "on" : "off");
+    } catch (error) {
+        // 保存できなくても、この画面では切り替わる
+    }
+    setMidiStatus(bassToggle.checked ? "ルートを一番下に足して書き出します" : "ベース音を足さずに書き出します");
+});
+
 function buildMidiPayload(title, chords) {
     const normalizedChords = Array.isArray(chords) ? chords.map(normalizeChord) : [];
 
@@ -1491,7 +1509,8 @@ function buildMidiPayload(title, chords) {
     return {
         title: (title || "").trim(),
         chords: normalizedChords,
-        voicing: currentVoicing()
+        voicing: currentVoicing(),
+        bass: bassToggle.checked
     };
 }
 

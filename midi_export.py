@@ -18,6 +18,10 @@ ROOT_BASE_NOTE = 48        # C3。ルート音は48〜59（C3〜B3）に置く
 # "close"：どの音も 48〜59 の1オクターブに入れる（例：Am = 48, 52, 57。コードが変わっても高さがそろう）
 VOICINGS = ("stack", "close")
 
+# ベース音：ルートを1オクターブ下（36〜47）に1つ足して、いつも一番下に置く
+# 例：C → 36 + 48, 52, 55 / 高さをそろえる Am → 45 + 48, 52, 57
+BASS_BASE_NOTE = ROOT_BASE_NOTE - 12
+
 PITCH_CLASS = {
     "C": 0, "B#": 0,
     "C#": 1, "Db": 1,
@@ -69,12 +73,13 @@ def pitch_class(root):
     return PITCH_CLASS.get(name)
 
 
-def chord_to_notes(chord, voicing="stack"):
+def chord_to_notes(chord, voicing="stack", bass=False):
     """
     コード1つをMIDIノート番号のリストにする。
     例：{root: "G", third: "maj", fifth: "perfect", seventh: "min7"}
         → G3(55), B3(59), D4(62), F4(65)
         voicing="close" なら 48〜59 に折りたたむ → 50, 53, 55, 59
+        bass=True ならルートの 43（G）を足す → 43, 55, 59, 62, 65
     """
     pc = pitch_class(chord.get("root"))
     if pc is None:
@@ -111,10 +116,14 @@ def chord_to_notes(chord, voicing="stack"):
             intervals.append(interval)
 
     if voicing == "close":
-        return sorted({ROOT_BASE_NOTE + (pc + i) % 12 for i in intervals})
+        notes = {ROOT_BASE_NOTE + (pc + i) % 12 for i in intervals}
+    else:
+        root_note = ROOT_BASE_NOTE + pc
+        notes = {root_note + i for i in intervals if 0 <= root_note + i <= 127}
 
-    root_note = ROOT_BASE_NOTE + pc
-    return sorted({root_note + i for i in intervals if 0 <= root_note + i <= 127})
+    if bass:
+        notes.add(BASS_BASE_NOTE + pc)
+    return sorted(notes)
 
 
 def _var_len(value):
@@ -169,11 +178,12 @@ def _track_chunk(events, end_tick):
 
 def progression_to_midi(chords, title="Chordeley", bpm=DEFAULT_TEMPO_BPM,
                         name_encoding=TRACK_NAME_ENCODING, midi_format=MIDI_FORMAT,
-                        voicing="stack"):
+                        voicing="stack", bass=False):
     """
     コード進行（辞書のリスト）を .mid のバイト列にする。
     トラック名には進行のタイトルを書く（name_encoding=None なら書かない）。
     voicing：音の高さの並べ方（"stack" か "close"。知らない値は "stack"）
+    bass：True ならルートを一番下に足す
     """
     if voicing not in VOICINGS:
         voicing = "stack"
@@ -192,7 +202,7 @@ def progression_to_midi(chords, title="Chordeley", bpm=DEFAULT_TEMPO_BPM,
     for index, chord in enumerate(chords):
         start = index * BAR_TICKS
         end = start + BAR_TICKS
-        for note in chord_to_notes(chord or {}, voicing):
+        for note in chord_to_notes(chord or {}, voicing, bool(bass)):
             note_events.append((start, bytes([0x90 | CHANNEL, note, VELOCITY])))
             note_events.append((end, bytes([0x80 | CHANNEL, note, 0])))
 

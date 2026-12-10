@@ -1260,6 +1260,47 @@ h2 {
     white-space: nowrap;
 }
 
+/* ベース音のオン・オフ（押すと色が付く） */
+.midi-bass-toggle {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 10px;
+
+    border: 1px solid var(--control-border);
+    border-radius: 999px;
+    background-color: var(--surface);
+    color: var(--accent-strong-text);
+
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 150ms, background-color 150ms, color 150ms;
+}
+
+.midi-bass-toggle input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.midi-bass-toggle:hover {
+    border-color: var(--accent);
+}
+
+.midi-bass-toggle:has(input:checked) {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--on-accent);
+}
+
+.midi-bass-toggle:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
 .midi-status {
     max-width: 320px;
     font-size: 12px;

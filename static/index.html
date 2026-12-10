@@ -157,6 +157,11 @@
                                 <option value="stack">積み上げ</option>
                                 <option value="close">高さをそろえる</option>
                             </select>
+                            <!-- ベース音：ルートを一番下（C1〜B1）に1つ足す -->
+                            <label class="midi-bass-toggle" title="ルートを1オクターブ下に足して、いつも一番下に置く（例：Am → A1 ＋ 和音）">
+                                <input type="checkbox" id="bass-toggle" />
+                                <span>ベース音</span>
+                            </label>
                         </div>
                         <span id="midi-status" class="midi-status" aria-live="polite"></span>
                     </div>
