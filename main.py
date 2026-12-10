@@ -27,7 +27,7 @@ MIDI_TEMP_DIR = Path(tempfile.gettempdir()) / "Chordeley-midi"
 def write_temp_midi(payload):
     MIDI_TEMP_DIR.mkdir(parents=True, exist_ok=True)
     title = payload.get("title", "")
-    midi_bytes = progression_to_midi(payload.get("chords", []), title)
+    midi_bytes = progression_to_midi(payload.get("chords", []), title, voicing=payload.get("voicing", "stack"))
     path = MIDI_TEMP_DIR / f"{safe_filename(title)}.mid"
 
     try:

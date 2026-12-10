@@ -150,6 +150,14 @@
                             <span class="midi-drag-hint">DAWへドラッグ</span>
                         </div>
                         <button type="button" id="midi-save-btn" class="midi-save-btn" title="ダウンロードフォルダに .mid を保存">保存</button>
+                        <!-- ボイシング：積み上げ（ルートから上へ）/ 高さをそろえる（どのコードも同じ1オクターブに入れる） -->
+                        <div class="midi-voicing" title="積み上げ：ルートから上に積む（Am = A2 C3 E3）&#10;高さをそろえる：どのコードも C2〜B2 に入れる（Am = C2 E2 A2）">
+                            <span class="midi-voicing-label">ボイシング</span>
+                            <select id="voicing-select" aria-label="ボイシング">
+                                <option value="stack">積み上げ</option>
+                                <option value="close">高さをそろえる</option>
+                            </select>
+                        </div>
                         <span id="midi-status" class="midi-status" aria-live="polite"></span>
                     </div>
 

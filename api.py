@@ -126,7 +126,7 @@ def get_midi(data: str):
         raise HTTPException(status_code=400, detail="MIDIの元データが読めません")
 
     title = payload.get("title", "")
-    midi_bytes = progression_to_midi(payload.get("chords", []), title)
+    midi_bytes = progression_to_midi(payload.get("chords", []), title, voicing=payload.get("voicing", "stack"))
     filename = safe_filename(title) + ".mid"
 
     return Response(
@@ -149,7 +149,7 @@ POST /midi/save
 @app.post("/midi/save")
 def save_midi(data: dict):
     title = data.get("title", "")
-    midi_bytes = progression_to_midi(data.get("chords", []), title)
+    midi_bytes = progression_to_midi(data.get("chords", []), title, voicing=data.get("voicing", "stack"))
 
     folder = Path.home() / "Downloads"
     folder.mkdir(parents=True, exist_ok=True)

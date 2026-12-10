@@ -13,6 +13,11 @@ VELOCITY = 90              # 音の強さ（0〜127）
 CHANNEL = 0
 ROOT_BASE_NOTE = 48        # C3。ルート音は48〜59（C3〜B3）に置く
 
+# ボイシング（音の高さの並べ方）
+# "stack"：ルートから上に積む（例：Am = 57, 60, 64）
+# "close"：どの音も 48〜59 の1オクターブに入れる（例：Am = 48, 52, 57。コードが変わっても高さがそろう）
+VOICINGS = ("stack", "close")
+
 PITCH_CLASS = {
     "C": 0, "B#": 0,
     "C#": 1, "Db": 1,
@@ -64,11 +69,12 @@ def pitch_class(root):
     return PITCH_CLASS.get(name)
 
 
-def chord_to_notes(chord):
+def chord_to_notes(chord, voicing="stack"):
     """
     コード1つをMIDIノート番号のリストにする。
     例：{root: "G", third: "maj", fifth: "perfect", seventh: "min7"}
         → G3(55), B3(59), D4(62), F4(65)
+        voicing="close" なら 48〜59 に折りたたむ → 50, 53, 55, 59
     """
     pc = pitch_class(chord.get("root"))
     if pc is None:
@@ -103,6 +109,9 @@ def chord_to_notes(chord):
             interval = TENSION_INTERVAL.get(tension)
         if interval is not None:
             intervals.append(interval)
+
+    if voicing == "close":
+        return sorted({ROOT_BASE_NOTE + (pc + i) % 12 for i in intervals})
 
     root_note = ROOT_BASE_NOTE + pc
     return sorted({root_note + i for i in intervals if 0 <= root_note + i <= 127})
@@ -159,11 +168,15 @@ def _track_chunk(events, end_tick):
 
 
 def progression_to_midi(chords, title="Chordeley", bpm=DEFAULT_TEMPO_BPM,
-                        name_encoding=TRACK_NAME_ENCODING, midi_format=MIDI_FORMAT):
+                        name_encoding=TRACK_NAME_ENCODING, midi_format=MIDI_FORMAT,
+                        voicing="stack"):
     """
     コード進行（辞書のリスト）を .mid のバイト列にする。
     トラック名には進行のタイトルを書く（name_encoding=None なら書かない）。
+    voicing：音の高さの並べ方（"stack" か "close"。知らない値は "stack"）
     """
+    if voicing not in VOICINGS:
+        voicing = "stack"
     name_events = []
     if name_encoding:
         name = encode_track_name(title, name_encoding)
@@ -179,7 +192,7 @@ def progression_to_midi(chords, title="Chordeley", bpm=DEFAULT_TEMPO_BPM,
     for index, chord in enumerate(chords):
         start = index * BAR_TICKS
         end = start + BAR_TICKS
-        for note in chord_to_notes(chord or {}):
+        for note in chord_to_notes(chord or {}, voicing):
             note_events.append((start, bytes([0x90 | CHANNEL, note, VELOCITY])))
             note_events.append((end, bytes([0x80 | CHANNEL, note, 0])))
 

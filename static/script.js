@@ -1456,6 +1456,31 @@ function setMidiStatus(message, isError = false) {
 
 // 書き出す内容をまとめる
 // 末尾の空セルは書き出さない（途中の空セルは1小節の休符になる）
+// ボイシング（"stack"：積み上げ / "close"：高さをそろえる）。localStorage に覚えて、ホームの一覧の MIDI にも使う
+const VOICING_STORAGE_KEY = "chordeley-voicing";
+const voicingSelect = document.getElementById("voicing-select");
+
+function currentVoicing() {
+    return voicingSelect.value === "close" ? "close" : "stack";
+}
+
+try {
+    if (localStorage.getItem(VOICING_STORAGE_KEY) === "close") {
+        voicingSelect.value = "close";
+    }
+} catch (error) {
+    // 保存できない環境では毎回「積み上げ」から
+}
+enhanceSelectAsSingleChoice(voicingSelect);
+voicingSelect.addEventListener("change", function() {
+    try {
+        localStorage.setItem(VOICING_STORAGE_KEY, currentVoicing());
+    } catch (error) {
+        // 保存できなくても、この画面では切り替わる
+    }
+    setMidiStatus(currentVoicing() === "close" ? "高さをそろえて書き出します" : "ルートから積んで書き出します");
+});
+
 function buildMidiPayload(title, chords) {
     const normalizedChords = Array.isArray(chords) ? chords.map(normalizeChord) : [];
 
@@ -1465,7 +1490,8 @@ function buildMidiPayload(title, chords) {
 
     return {
         title: (title || "").trim(),
-        chords: normalizedChords
+        chords: normalizedChords,
+        voicing: currentVoicing()
     };
 }
 
