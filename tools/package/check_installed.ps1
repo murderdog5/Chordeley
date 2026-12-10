@@ -1,0 +1,56 @@
+﻿# 入れた Chordeley.exe を起動し、推薦・保存・MIDI ができるか確かめる（GitHub での自動テスト用）
+# 使い方：install.ps1 -NoPause で入れた後に実行する
+$ErrorActionPreference = "Stop"
+
+$exe = Join-Path $env:ProgramFiles "Chordeley\Chordeley.exe"
+if (-not (Test-Path $exe)) { throw "Chordeley.exe が入っていません" }
+if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "Chordeley.lnk"))) { throw "デスクトップのショートカットがありません" }
+
+$p = Start-Process $exe -PassThru
+try {
+    # 起動を待つ（PyTorch とモデルの読み込みに時間がかかる）
+    $models = $null
+    for ($i = 0; $i -lt 90 -and -not $p.HasExited; $i++) {
+        Start-Sleep -Seconds 2
+        try { $models = Invoke-RestMethod -Uri http://127.0.0.1:8000/recommend/models -TimeoutSec 5; break } catch {}
+    }
+    $log = Join-Path $env:APPDATA "Chordeley\chordeley.log"
+    if (Test-Path $log) { Write-Host "---- chordeley.log ----"; Get-Content $log -Tail 60 }
+    if (-not $models) { throw "API が返事をしません（exe が終了した：$($p.HasExited)）" }
+    Write-Host "起動まで：約 $(($i + 1) * 2) 秒"
+    $models.models | Format-Table id, uses_existing_checkpoint -AutoSize | Out-String | Write-Host
+    $gpt2 = $models.models | Where-Object { $_.id -eq "next_chord_gpt2_label" }
+    if (-not $gpt2.uses_existing_checkpoint) { throw "GPT-2 のモデル（best_model）を読めていません" }
+
+    $chord = { param($root, $third) @{ root = $root; third = $third; fifth = "perfect"; seventh = "none"; tensions = @() } }
+
+    # 推薦：C → G → Am の2番目（G）の置き換え候補
+    $body = @{ chords = @((& $chord "C" "maj"), (& $chord "G" "maj"), (& $chord "A" "min")); selected_index = 1; top_k = 3;
+               model_id = "next_chord_gpt2_label" } | ConvertTo-Json -Depth 5
+    $rec = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/recommend -ContentType "application/json" -Body $body
+    Write-Host ("推薦：" + (($rec.recommendations | Select-Object -First 3 | ForEach-Object { $_.chord }) -join " / "))
+    if (@($rec.recommendations).Count -lt 1) { throw "推薦が返りません" }
+
+    # 保存：%APPDATA%\Chordeley\chordeley.db に入る
+    $save = @{ title = "確認"; chords = @((& $chord "C" "maj")); key_root = "C"; memo = ""; tags = "" } | ConvertTo-Json -Depth 5
+    Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/save -ContentType "application/json; charset=utf-8" `
+        -Body ([Text.Encoding]::UTF8.GetBytes($save)) | Out-Null
+    $list = Invoke-RestMethod -Uri http://127.0.0.1:8000/progressions
+    $db = Join-Path $env:APPDATA "Chordeley\chordeley.db"
+    if (-not (Test-Path $db)) { throw "保存先 $db がありません" }
+    Write-Host "保存先：$db（保存した進行 $(@($list).Count) 件）"
+
+    # MIDI：なめらか・C3〜B3・ベース音あり
+    $midi = @{ title = "確認"; chords = @((& $chord "C" "maj"), (& $chord "A" "min")); voicing = "smooth"; register = 60; bass = $true } |
+        ConvertTo-Json -Depth 5 -Compress
+    $data = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($midi)).TrimEnd("=").Replace("+", "-").Replace("/", "_")
+    $file = Join-Path $env:TEMP "chordeley-check.mid"
+    Invoke-WebRequest -Uri "http://127.0.0.1:8000/midi?data=$data" -OutFile $file -UseBasicParsing
+    if ((Get-Item $file).Length -lt 50) { throw "MIDI が作れません" }
+    Write-Host "MIDI：$((Get-Item $file).Length) バイト"
+    if ($p.HasExited) { throw "途中で Chordeley.exe が終了しました" }
+    Write-Host "すべて確認できました" -ForegroundColor Green
+}
+finally {
+    if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+}

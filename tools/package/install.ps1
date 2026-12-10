@@ -18,7 +18,12 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass",
         "-File", "`"$($MyInvocation.MyCommand.Path)`"",
         "-UserAppData", "`"$UserAppData`"", "-Desktop", "`"$Desktop`"", "-Programs", "`"$Programs`"")
-    Start-Process powershell -Verb RunAs -ArgumentList $argList
+    try {
+        Start-Process powershell -Verb RunAs -ArgumentList $argList
+    } catch {
+        Write-Host "管理者の許可が得られなかったので、入れられませんでした（もう一度 install.bat を実行して「はい」を押してください）。"
+        if (-not $NoPause) { Read-Host "Enter キーで閉じます" | Out-Null }
+    }
     exit
 }
 
