@@ -150,12 +150,20 @@
                             <span class="midi-drag-hint">DAWへドラッグ</span>
                         </div>
                         <button type="button" id="midi-save-btn" class="midi-save-btn" title="ダウンロードフォルダに .mid を保存">保存</button>
-                        <!-- ボイシング：積み上げ（ルートから上へ）/ 高さをそろえる（どのコードも同じ1オクターブに入れる） -->
-                        <div class="midi-voicing" title="積み上げ：ルートから上に積む（Am = A2 C3 E3）&#10;高さをそろえる：どのコードも C2〜B2 に入れる（Am = C2 E2 A2）">
+                        <!-- ボイシング：音の高さの並べ方（VST と同じ4種類）と、和音を置く音域 -->
+                        <div class="midi-voicing" title="音域 C3〜B3 の例&#10;積み上げ：ルートから上に積む（Am = A3 C4 E4）&#10;高さをそろえる：どのコードも C3〜B3 に入れる（Am = C3 E3 A3）&#10;なめらかにつなぐ：前のコードから動く音が一番少ない形（C→G = C3 E3 G3 → B2 D3 G3）&#10;広げる：そろえた形の上から2番目の音を1オクターブ下げる（C = E2 C3 G3）">
                             <span class="midi-voicing-label">ボイシング</span>
                             <select id="voicing-select" aria-label="ボイシング">
                                 <option value="stack">積み上げ</option>
                                 <option value="close">高さをそろえる</option>
+                                <option value="smooth">なめらかにつなぐ</option>
+                                <option value="open">広げる</option>
+                            </select>
+                            <span class="midi-voicing-label" title="和音を置く高さ（Studio One の呼び方。C3 = 60）。ベース音は C1〜B1 のまま">音域</span>
+                            <select id="register-select" aria-label="音域">
+                                <option value="48">C2〜B2</option>
+                                <option value="60" selected>C3〜B3</option>
+                                <option value="72">C4〜B4</option>
                             </select>
                             <!-- ベース音：ルートを一番下（C1〜B1）に1つ足す -->
                             <label class="midi-bass-toggle" title="ルートを1オクターブ下に足して、いつも一番下に置く（例：Am → A1 ＋ 和音）">

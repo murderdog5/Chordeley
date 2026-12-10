@@ -28,7 +28,8 @@ def write_temp_midi(payload):
     MIDI_TEMP_DIR.mkdir(parents=True, exist_ok=True)
     title = payload.get("title", "")
     midi_bytes = progression_to_midi(payload.get("chords", []), title,
-                                     voicing=payload.get("voicing", "stack"), bass=bool(payload.get("bass")))
+                                     voicing=payload.get("voicing", "stack"), bass=bool(payload.get("bass")),
+                                     register=payload.get("register"))
     path = MIDI_TEMP_DIR / f"{safe_filename(title)}.mid"
 
     try:

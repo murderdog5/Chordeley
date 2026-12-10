@@ -1260,6 +1260,23 @@ h2 {
     white-space: nowrap;
 }
 
+/* ボイシングと音域：4つ・3つの選択肢なので、横に広がらないプルダウンにする（上のテンプレート欄と同じ形） */
+.midi-voicing select {
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--accent-strong-text);
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 150ms;
+}
+
+.midi-voicing select:hover {
+    border-color: var(--accent);
+}
+
 /* ベース音のオン・オフ（押すと色が付く） */
 .midi-bass-toggle {
     display: inline-flex;

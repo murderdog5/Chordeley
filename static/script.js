@@ -1456,29 +1456,57 @@ function setMidiStatus(message, isError = false) {
 
 // 書き出す内容をまとめる
 // 末尾の空セルは書き出さない（途中の空セルは1小節の休符になる）
-// ボイシング（"stack"：積み上げ / "close"：高さをそろえる）。localStorage に覚えて、ホームの一覧の MIDI にも使う
+// ボイシング（stack：積み上げ / close：高さをそろえる / smooth：なめらかにつなぐ / open：広げる）と音域。
+// localStorage に覚えて、ホームの一覧の MIDI にも使う
 const VOICING_STORAGE_KEY = "chordeley-voicing";
+const REGISTER_STORAGE_KEY = "chordeley-register";
+const VOICING_MESSAGES = {
+    stack: "ルートから積んで書き出します",
+    close: "高さをそろえて書き出します",
+    smooth: "前のコードからなめらかにつないで書き出します",
+    open: "広げて書き出します"
+};
+const REGISTER_NAMES = { 48: "C2〜B2", 60: "C3〜B3", 72: "C4〜B4" };
 const voicingSelect = document.getElementById("voicing-select");
+const registerSelect = document.getElementById("register-select");
 
 function currentVoicing() {
-    return voicingSelect.value === "close" ? "close" : "stack";
+    return VOICING_MESSAGES[voicingSelect.value] ? voicingSelect.value : "stack";
+}
+
+// 和音を置く1オクターブの一番下の音（48・60・72）。既定は 60（C3〜B3）
+function currentRegister() {
+    const value = Number(registerSelect.value);
+    return REGISTER_NAMES[value] ? value : 60;
 }
 
 try {
-    if (localStorage.getItem(VOICING_STORAGE_KEY) === "close") {
-        voicingSelect.value = "close";
+    const savedVoicing = localStorage.getItem(VOICING_STORAGE_KEY);
+    if (VOICING_MESSAGES[savedVoicing]) {
+        voicingSelect.value = savedVoicing;
+    }
+    const savedRegister = localStorage.getItem(REGISTER_STORAGE_KEY);
+    if (REGISTER_NAMES[Number(savedRegister)]) {
+        registerSelect.value = savedRegister;
     }
 } catch (error) {
-    // 保存できない環境では毎回「積み上げ」から
+    // 保存できない環境では毎回「積み上げ」「C3〜B3」から
 }
-enhanceSelectAsSingleChoice(voicingSelect);
 voicingSelect.addEventListener("change", function() {
     try {
         localStorage.setItem(VOICING_STORAGE_KEY, currentVoicing());
     } catch (error) {
         // 保存できなくても、この画面では切り替わる
     }
-    setMidiStatus(currentVoicing() === "close" ? "高さをそろえて書き出します" : "ルートから積んで書き出します");
+    setMidiStatus(VOICING_MESSAGES[currentVoicing()]);
+});
+registerSelect.addEventListener("change", function() {
+    try {
+        localStorage.setItem(REGISTER_STORAGE_KEY, String(currentRegister()));
+    } catch (error) {
+        // 保存できなくても、この画面では切り替わる
+    }
+    setMidiStatus(`和音を ${REGISTER_NAMES[currentRegister()]} に置いて書き出します`);
 });
 
 // ベース音（ルートを一番下に足す）。オン・オフを localStorage に覚える
@@ -1510,6 +1538,7 @@ function buildMidiPayload(title, chords) {
         title: (title || "").trim(),
         chords: normalizedChords,
         voicing: currentVoicing(),
+        register: currentRegister(),
         bass: bassToggle.checked
     };
 }

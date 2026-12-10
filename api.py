@@ -153,7 +153,8 @@ def get_midi(data: str):
 
     title = payload.get("title", "")
     midi_bytes = progression_to_midi(payload.get("chords", []), title,
-                                     voicing=payload.get("voicing", "stack"), bass=bool(payload.get("bass")))
+                                     voicing=payload.get("voicing", "stack"), bass=bool(payload.get("bass")),
+                                     register=payload.get("register"))
     filename = safe_filename(title) + ".mid"
 
     return Response(
@@ -177,7 +178,8 @@ POST /midi/save
 def save_midi(data: dict):
     title = data.get("title", "")
     midi_bytes = progression_to_midi(data.get("chords", []), title,
-                                     voicing=data.get("voicing", "stack"), bass=bool(data.get("bass")))
+                                     voicing=data.get("voicing", "stack"), bass=bool(data.get("bass")),
+                                     register=data.get("register"))
 
     folder = Path.home() / "Downloads"
     folder.mkdir(parents=True, exist_ok=True)
