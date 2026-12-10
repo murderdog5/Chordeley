@@ -1,6 +1,14 @@
 ﻿# 入れた Chordeley.exe を起動し、推薦・保存・MIDI ができるか確かめる（GitHub での自動テスト用）
 # 使い方：install.ps1 -NoPause で入れた後に実行する
+param(
+    [string]$VstMarker = ""   # 確認用の偽物の VST が、呼ばれたときに書く印のファイル
+)
 $ErrorActionPreference = "Stop"
+
+if ($VstMarker) {
+    if (-not (Test-Path $VstMarker)) { throw "install.bat から VST の install.ps1 が呼ばれていません" }
+    Write-Host "VST の install.ps1 が呼ばれた（渡された設定フォルダ：$(Get-Content $VstMarker)）"
+}
 
 $exe = Join-Path $env:ProgramFiles "Chordeley\Chordeley.exe"
 if (-not (Test-Path $exe)) { throw "Chordeley.exe が入っていません" }

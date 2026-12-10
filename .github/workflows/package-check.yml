@@ -29,9 +29,19 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: パッケージを作る（VST なし）
+      # 本物の VST は別のリポジトリで作るので、ここでは同じ形の偽物（呼ばれたら印のファイルを書くだけ）を使う
+      - name: 確認用の VST（偽物）を用意する
         shell: powershell
-        run: .\tools\package\make_package.ps1 -SkipVst -Python (Get-Command python).Source
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "fake-vst\Chordeley"
+          New-Item -ItemType Directory -Force -Path (Join-Path $dir "Chordeley.vst3") | Out-Null
+          Set-Content -Path (Join-Path $dir "Chordeley.vst3\dummy.txt") -Value "dummy"
+          Set-Content -Path (Join-Path $dir "install.ps1") -Value 'param([string]$UserAppData) Set-Content -Path (Join-Path $env:RUNNER_TEMP "vst-installed.txt") -Value $UserAppData'
+          Compress-Archive -Path $dir -DestinationPath (Join-Path $env:RUNNER_TEMP "Chordeley-Windows.zip")
+
+      - name: パッケージを作る
+        shell: powershell
+        run: .\tools\package\make_package.ps1 -VstZip (Join-Path $env:RUNNER_TEMP "Chordeley-Windows.zip") -Python (Get-Command python).Source
 
       - name: 入れる
         shell: powershell
@@ -39,7 +49,7 @@ jobs:
 
       - name: 起動して、推薦・保存・MIDI を確かめる
         shell: powershell
-        run: .\tools\package\check_installed.ps1
+        run: .\tools\package\check_installed.ps1 -VstMarker (Join-Path $env:RUNNER_TEMP "vst-installed.txt")
 
       - name: zip の大きさ
         shell: powershell
