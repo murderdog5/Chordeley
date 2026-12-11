@@ -1,7 +1,9 @@
-﻿# 入れた Chordeley.exe を起動し、推薦・保存・MIDI ができるか確かめる（GitHub での自動テスト用）
+﻿# Chordeley.exe を起動し、画面が開くか・推薦・保存・MIDI ができるか確かめる（GitHub での自動テスト用）
 # 使い方：install.ps1 -NoPause で入れた後に実行する
+#         -Exe を付けると、その exe を起動する（展開したフォルダから直接起動する確認。check_unpacked.ps1 から使う）
 param(
-    [string]$VstMarker = ""   # 確認用の偽物の VST が、呼ばれたときに書く印のファイル
+    [string]$VstMarker = "",   # 確認用の偽物の VST が、呼ばれたときに書く印のファイル
+    [string]$Exe = ""          # 起動する exe。省略時は C:\Program Files\Chordeley\Chordeley.exe（ショートカットも確かめる）
 )
 $ErrorActionPreference = "Stop"
 
@@ -10,11 +12,21 @@ if ($VstMarker) {
     Write-Host "VST の install.ps1 が呼ばれた（渡された設定フォルダ：$(Get-Content $VstMarker)）"
 }
 
-$exe = Join-Path $env:ProgramFiles "Chordeley\Chordeley.exe"
-if (-not (Test-Path $exe)) { throw "Chordeley.exe が入っていません" }
-if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "Chordeley.lnk"))) { throw "デスクトップのショートカットがありません" }
+if (-not $Exe) {
+    $Exe = Join-Path $env:ProgramFiles "Chordeley\Chordeley.exe"
+    if (-not (Test-Path $Exe)) { throw "Chordeley.exe が入っていません" }
+    if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "Chordeley.lnk"))) { throw "デスクトップのショートカットがありません" }
+}
+Write-Host "起動する exe：$Exe"
 
-$p = Start-Process $exe -PassThru
+# 今いちばん前に出ているウィンドウの名前（画面が開けば「Chordeley」、開けなければエラーの窓の名前になる）
+function WindowTitle($proc) {
+    $now = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+    if ($now) { return $now.MainWindowTitle }
+    return ""
+}
+
+$p = Start-Process $Exe -PassThru
 try {
     # 起動を待つ（PyTorch とモデルの読み込みに時間がかかる）
     $models = $null
@@ -24,8 +36,19 @@ try {
     }
     $log = Join-Path $env:APPDATA "Chordeley\chordeley.log"
     if (Test-Path $log) { Write-Host "---- chordeley.log ----"; Get-Content $log -Tail 60 }
-    if (-not $models) { throw "API が返事をしません（exe が終了した：$($p.HasExited)）" }
+    if (-not $models) { throw "API が返事をしません（exe が終了した：$($p.HasExited)、ウィンドウ名：「$(WindowTitle $p)」）" }
     Write-Host "起動まで：約 $(($i + 1) * 2) 秒"
+
+    # 画面が開いたか（最大 30 秒待つ）
+    $title = ""
+    for ($j = 0; $j -lt 30 -and -not $p.HasExited; $j++) {
+        $title = WindowTitle $p
+        if ($title -eq "Chordeley") { break }
+        Start-Sleep -Seconds 1
+    }
+    if ($title -ne "Chordeley") { throw "画面が開きません（ウィンドウ名：「$title」、exe が終了した：$($p.HasExited)）" }
+    Write-Host "画面が開いた（ウィンドウ名：$title）"
+
     $models.models | Format-Table id, uses_existing_checkpoint -AutoSize | Out-String | Write-Host
     Write-Host "読み込めなかった部品：$($models.runtime.import_errors | ConvertTo-Json -Compress)"
     Write-Host "GPT-2 の読み込み：$($models.runtime.model_load_error)"
@@ -63,4 +86,6 @@ try {
 }
 finally {
     if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+    # 次の確認で同じ番号（8000）を使えるよう、少し待つ
+    Start-Sleep -Seconds 3
 }

@@ -47,9 +47,14 @@ jobs:
         shell: powershell
         run: .\dist\Chordeley-Package\install.ps1 -NoPause
 
-      - name: 起動して、推薦・保存・MIDI を確かめる
+      - name: 起動して、画面・推薦・保存・MIDI を確かめる
         shell: powershell
         run: .\tools\package\check_installed.ps1 -VstMarker (Join-Path $env:RUNNER_TEMP "vst-installed.txt")
+
+      # ダウンロードした zip を展開し、install.bat を使わずに exe を直接起動したときと同じ条件
+      - name: 展開したフォルダから直接起動しても画面が開くか（インターネットから来た印付き）
+        shell: powershell
+        run: .\tools\package\check_unpacked.ps1
 
       - name: zip の大きさ
         shell: powershell
