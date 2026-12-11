@@ -62,6 +62,14 @@ try {
     }
     Write-Host "[アプリ] $appDir（デスクトップとスタートメニューに「Chordeley」を作りました）"
 
+    # アプリの画面の部品（pythonnet）は .NET Framework 4.7.2 以上が要る（461808 は 4.7.2 の版の番号）
+    $release = 0
+    try { $release = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" -ErrorAction Stop).Release } catch {}
+    if ($release -lt 461808) {
+        Write-Host "注意：この PC の .NET Framework が古いか、入っていません（4.7.2 以上が必要）。" -ForegroundColor Yellow
+        Write-Host "      このままではアプリの画面が開かないので、Microsoft のサイトで「.NET Framework 4.8」を入れてください。" -ForegroundColor Yellow
+    }
+
     # 2. VST と Studio One 連携
     $vstInstaller = Join-Path $here "VST\install.ps1"
     if (-not (Test-Path $vstInstaller)) {
