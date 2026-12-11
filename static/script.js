@@ -1,3 +1,54 @@
+// ===== ダークモード =====
+// 選んだテーマは localStorage に "light" か "dark" で保存する
+// 未保存のときは、OSの設定（ダーク／ライト）に合わせる
+const THEME_STORAGE_KEY = "chordeley-theme";
+const theme_toggles = document.querySelectorAll(".theme-toggle");
+const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+function getSavedTheme() {
+    try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        return saved === "light" || saved === "dark" ? saved : null;
+    } catch (error) {
+        return null;
+    }
+}
+
+function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+
+    // ボタンには「押すと切り替わる先」のアイコンを表示する
+    theme_toggles.forEach(function(button) {
+        const isDark = theme === "dark";
+        button.textContent = isDark ? "☀" : "☾";
+        button.title = isDark ? "ライトモードにする" : "ダークモードにする";
+        button.setAttribute("aria-pressed", String(isDark));
+    });
+}
+
+theme_toggles.forEach(function(button) {
+    button.addEventListener("click", function() {
+        const nextTheme =
+            document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        applyTheme(nextTheme);
+
+        try {
+            localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+        } catch (error) {
+            // 保存できない環境でも、表示の切り替えだけは行う
+        }
+    });
+});
+
+// 自分で選んでいないときは、OSの設定変更に追従する
+systemDarkQuery.addEventListener("change", function(event) {
+    if (getSavedTheme() === null) {
+        applyTheme(event.matches ? "dark" : "light");
+    }
+});
+
+applyTheme(getSavedTheme() || (systemDarkQuery.matches ? "dark" : "light"));
+
 let selectedRoot = null;
 let selectedThird = "maj";
 let selectedFifth = "perfect";
@@ -149,6 +200,78 @@ function enhanceSelectAsSingleChoice(select) {
 }
 
 slot_choice_selects.forEach(enhanceSelectAsSingleChoice);
+
+// ===== よく使うコード（ワンボタン） =====
+// 例：Root が A のとき「m7」を押す → Am7（min・perfect・7・テンションなし）
+// 6 と dim7 は、今の入力方法と同じく「13」のテンションで表す
+const QUALITY_PRESETS = [
+    { label: "maj",   third: "maj",  fifth: "perfect", seventh: "none", tensions: [] },
+    { label: "m",     third: "min",  fifth: "perfect", seventh: "none", tensions: [] },
+    { label: "7",     third: "maj",  fifth: "perfect", seventh: "min7", tensions: [] },
+    { label: "maj7",  third: "maj",  fifth: "perfect", seventh: "maj7", tensions: [] },
+    { label: "m7",    third: "min",  fifth: "perfect", seventh: "min7", tensions: [] },
+    { label: "mM7",   third: "min",  fifth: "perfect", seventh: "maj7", tensions: [] },
+    { label: "m7b5",  third: "min",  fifth: "dim",     seventh: "min7", tensions: [] },
+    { label: "dim",   third: "min",  fifth: "dim",     seventh: "none", tensions: [] },
+    { label: "dim7",  third: "min",  fifth: "dim",     seventh: "none", tensions: ["13"] },
+    { label: "aug",   third: "maj",  fifth: "aug",     seventh: "none", tensions: [] },
+    { label: "sus2",  third: "sus2", fifth: "perfect", seventh: "none", tensions: [] },
+    { label: "sus4",  third: "sus4", fifth: "perfect", seventh: "none", tensions: [] },
+    { label: "7sus4", third: "sus4", fifth: "perfect", seventh: "min7", tensions: [] },
+    { label: "6",     third: "maj",  fifth: "perfect", seventh: "none", tensions: ["13"] },
+    { label: "m6",    third: "min",  fifth: "perfect", seventh: "none", tensions: ["13"] },
+    { label: "add9",  third: "maj",  fifth: "perfect", seventh: "none", tensions: ["9"] }
+];
+
+const quality_preset_group = document.getElementById("quality-preset-group");
+
+function currentControlTensions() {
+    return Array.from(tension_checkboxes)
+        .filter(function(checkbox) { return checkbox.checked; })
+        .map(function(checkbox) { return checkbox.value; })
+        .sort();
+}
+
+// 今の編集欄と同じ形のボタンを選択状態にする
+function syncQualityPresets() {
+    if (!quality_preset_group) {
+        return;
+    }
+    const tensions = currentControlTensions().join(",");
+    quality_preset_group.querySelectorAll("button").forEach(function(button) {
+        const preset = QUALITY_PRESETS[Number(button.dataset.index)];
+        button.classList.toggle("is-selected",
+            preset.third === third_select.value &&
+            preset.fifth === fifth_select.value &&
+            preset.seventh === seventh_select.value &&
+            [...preset.tensions].sort().join(",") === tensions);
+    });
+}
+
+function applyQualityPreset(preset) {
+    third_select.value = preset.third;
+    fifth_select.value = preset.fifth;
+    seventh_select.value = preset.seventh;
+    slot_choice_selects.forEach(syncSelectChoiceButtons);
+    tension_checkboxes.forEach(function(checkbox) {
+        checkbox.checked = preset.tensions.includes(checkbox.value);
+    });
+    syncTensionChoiceButtons();
+    updateSelectedChordFromControls();
+}
+
+if (quality_preset_group) {
+    QUALITY_PRESETS.forEach(function(preset, index) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.index = String(index);
+        button.textContent = preset.label;
+        button.addEventListener("click", function() {
+            applyQualityPreset(preset);
+        });
+        quality_preset_group.appendChild(button);
+    });
+}
 
 function syncTensionChoiceButtons() {
     tension_checkboxes.forEach(function(checkbox) {
@@ -1034,6 +1157,8 @@ function updateSelectedChordFromControls() {
     setChordCellContent(selectedButton, progression[selectedChordIndex]);
     fitChordText(selectedButton);
     updateTensionSummary();
+    syncQualityPresets();
+    updateMidiAvailability();
 
     console.log("更新後のコード進行:", progression);
 }
@@ -1060,6 +1185,7 @@ function syncControlsWithSelectedChord() {
     });
 
     updateTensionSummary();
+    syncQualityPresets();
 }
 
 // 最新の推薦リクエストを識別する番号
@@ -1302,6 +1428,269 @@ function setSaveStatus(message, type = "") {
     }
 }
 
+// ===== MIDI書き出し =====
+// 「MIDI」欄（編集画面）や一覧の「MIDI」ボタン（ホーム）をDAWへドラッグすると、
+// 1コード＝1小節の .mid ファイルが置かれる
+// - アプリ（main.py）内：Python側でWindowsのドラッグ機能を使い、本物のファイルとして渡す
+// - 普通のブラウザ：ブラウザのしくみ（DownloadURL）でAPI（/midi）のファイルを渡す
+const MIDI_API_BASE = "http://localhost:8000";
+const midiDragArea = document.getElementById("midi-drag-area");
+const midiSaveButton = document.getElementById("midi-save-btn");
+const midiStatus = document.getElementById("midi-status");
+let midiStatusTimer = null;
+
+// 編集画面の「MIDI」欄の右に結果を表示する
+function setMidiStatus(message, isError = false) {
+    clearTimeout(midiStatusTimer);
+    midiStatus.textContent = message;
+    midiStatus.title = message;
+    midiStatus.classList.toggle("is-error", isError);
+
+    if (message) {
+        midiStatusTimer = setTimeout(function() {
+            midiStatus.textContent = "";
+            midiStatus.title = "";
+        }, 6000);
+    }
+}
+
+// 書き出す内容をまとめる
+// 末尾の空セルは書き出さない（途中の空セルは1小節の休符になる）
+// ボイシング（stack：積み上げ / close：高さをそろえる / smooth：なめらかにつなぐ / open：広げる）と音域。
+// localStorage に覚えて、ホームの一覧の MIDI にも使う
+const VOICING_STORAGE_KEY = "chordeley-voicing";
+const REGISTER_STORAGE_KEY = "chordeley-register";
+const VOICING_MESSAGES = {
+    stack: "ルートから積んで書き出します",
+    close: "高さをそろえて書き出します",
+    smooth: "前のコードからなめらかにつないで書き出します",
+    open: "広げて書き出します"
+};
+const REGISTER_NAMES = { 48: "C2〜B2", 60: "C3〜B3", 72: "C4〜B4" };
+const voicingSelect = document.getElementById("voicing-select");
+const registerSelect = document.getElementById("register-select");
+
+function currentVoicing() {
+    return VOICING_MESSAGES[voicingSelect.value] ? voicingSelect.value : "stack";
+}
+
+// 和音を置く1オクターブの一番下の音（48・60・72）。既定は 60（C3〜B3）
+function currentRegister() {
+    const value = Number(registerSelect.value);
+    return REGISTER_NAMES[value] ? value : 60;
+}
+
+try {
+    const savedVoicing = localStorage.getItem(VOICING_STORAGE_KEY);
+    if (VOICING_MESSAGES[savedVoicing]) {
+        voicingSelect.value = savedVoicing;
+    }
+    const savedRegister = localStorage.getItem(REGISTER_STORAGE_KEY);
+    if (REGISTER_NAMES[Number(savedRegister)]) {
+        registerSelect.value = savedRegister;
+    }
+} catch (error) {
+    // 保存できない環境では毎回「積み上げ」「C3〜B3」から
+}
+voicingSelect.addEventListener("change", function() {
+    try {
+        localStorage.setItem(VOICING_STORAGE_KEY, currentVoicing());
+    } catch (error) {
+        // 保存できなくても、この画面では切り替わる
+    }
+    setMidiStatus(VOICING_MESSAGES[currentVoicing()]);
+});
+registerSelect.addEventListener("change", function() {
+    try {
+        localStorage.setItem(REGISTER_STORAGE_KEY, String(currentRegister()));
+    } catch (error) {
+        // 保存できなくても、この画面では切り替わる
+    }
+    setMidiStatus(`和音を ${REGISTER_NAMES[currentRegister()]} に置いて書き出します`);
+});
+
+// ベース音（ルートを一番下に足す）。オン・オフを localStorage に覚える
+const BASS_STORAGE_KEY = "chordeley-bass";
+const bassToggle = document.getElementById("bass-toggle");
+
+try {
+    bassToggle.checked = localStorage.getItem(BASS_STORAGE_KEY) === "on";
+} catch (error) {
+    // 保存できない環境では毎回オフから
+}
+bassToggle.addEventListener("change", function() {
+    try {
+        localStorage.setItem(BASS_STORAGE_KEY, bassToggle.checked ? "on" : "off");
+    } catch (error) {
+        // 保存できなくても、この画面では切り替わる
+    }
+    setMidiStatus(bassToggle.checked ? "ルートを一番下に足して書き出します" : "ベース音を足さずに書き出します");
+});
+
+function buildMidiPayload(title, chords) {
+    const normalizedChords = Array.isArray(chords) ? chords.map(normalizeChord) : [];
+
+    while (normalizedChords.length > 0 && !normalizedChords[normalizedChords.length - 1].root) {
+        normalizedChords.pop();
+    }
+
+    return {
+        title: (title || "").trim(),
+        chords: normalizedChords,
+        voicing: currentVoicing(),
+        register: currentRegister(),
+        bass: bassToggle.checked
+    };
+}
+
+function editorMidiPayload() {
+    return buildMidiPayload(titleInput.textContent, progression);
+}
+
+// ファイル名に使えない文字（\ / : * ? " < > |）を除く
+function midiFileName(title) {
+    const cleaned = (title || "")
+        .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "")
+        .trim()
+        .replace(/\.+$/, "");
+
+    return `${(cleaned || "Chordeley").slice(0, 80)}.mid`;
+}
+
+// 日本語を含む文字列を、URLに入れられるBase64（- と _ を使う形）にする
+function toUrlSafeBase64(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = "";
+
+    bytes.forEach(function(byte) {
+        binary += String.fromCharCode(byte);
+    });
+
+    return btoa(binary)
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+}
+
+function hasNativeMidiDrag() {
+    return Boolean(
+        window.pywebview &&
+        window.pywebview.api &&
+        typeof window.pywebview.api.start_midi_drag === "function"
+    );
+}
+
+/*
+  ドラッグ開始時の共通処理
+  event    : dragstart のイベント
+  payload  : buildMidiPayload の結果
+  source   : ドラッグしている要素（ドラッグ中の見た目を付ける）
+  report   : 結果を表示する関数 report(メッセージ, エラーかどうか)
+*/
+function beginMidiDrag(event, payload, source, report) {
+    if (payload.chords.length === 0) {
+        event.preventDefault();
+        report("書き出すコードがありません", true);
+        return;
+    }
+
+    if (hasNativeMidiDrag()) {
+        event.preventDefault();
+        source.classList.add("is-dragging");
+        report(`${payload.chords.length}小節のMIDIをドラッグ中`);
+
+        window.pywebview.api.start_midi_drag(payload)
+            .then(function(result) {
+                if (!result || !result.ok) {
+                    const reason = result && result.reason ? result.reason : "不明なエラー";
+                    console.error("MIDIドラッグ失敗:", reason);
+                    report(`ドラッグできませんでした（${reason}）`, true);
+                    return;
+                }
+
+                report(result.dropped ? "MIDIを渡しました" : "ドラッグを取り消しました");
+            })
+            .catch(function(error) {
+                console.error(error);
+                report("ドラッグできませんでした", true);
+            })
+            .finally(function() {
+                source.classList.remove("is-dragging");
+            });
+        return;
+    }
+
+    const url = `${MIDI_API_BASE}/midi?data=${toUrlSafeBase64(JSON.stringify(payload))}`;
+
+    event.dataTransfer.effectAllowed = "copy";
+    // 形式：「種類:ファイル名:URL」
+    event.dataTransfer.setData("DownloadURL", `audio/midi:${midiFileName(payload.title)}:${url}`);
+
+    source.classList.add("is-dragging");
+    report(`${payload.chords.length}小節のMIDIをドラッグ中`);
+}
+
+function endMidiDrag(source) {
+    // アプリ内のドラッグはPython側の完了時に外す
+    if (!hasNativeMidiDrag()) {
+        source.classList.remove("is-dragging");
+    }
+}
+
+// コードが1つもないときは「MIDI」欄を薄くしてドラッグできなくする
+// （読み込み順に左右されないよう、要素はその都度取得する）
+function updateMidiAvailability() {
+    const dragArea = document.getElementById("midi-drag-area");
+    if (!dragArea || typeof titleInput === "undefined") {
+        return;
+    }
+
+    const hasChord = progression.some(function(chord) {
+        return Boolean(normalizeChord(chord).root);
+    });
+    dragArea.classList.toggle("is-disabled", !hasChord);
+    dragArea.draggable = hasChord;
+}
+
+midiDragArea.addEventListener("dragstart", function(event) {
+    beginMidiDrag(event, editorMidiPayload(), midiDragArea, setMidiStatus);
+});
+
+midiDragArea.addEventListener("dragend", function() {
+    endMidiDrag(midiDragArea);
+});
+
+// ドラッグが効かない環境向け：ダウンロードフォルダへ保存する
+function saveMidiFile(payload, report) {
+    if (payload.chords.length === 0) {
+        report("書き出すコードがありません", true);
+        return;
+    }
+
+    fetch(`${MIDI_API_BASE}/midi/save`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(payload)
+    })
+    .then(function(response) {
+        if (!response.ok) {
+            throw new Error("MIDIの保存に失敗しました");
+        }
+        return response.json();
+    })
+    .then(function(data) {
+        report(`保存しました：${data.path}`);
+    })
+    .catch(function(error) {
+        console.error(error);
+        report("MIDIを保存できませんでした", true);
+    });
+}
+
+midiSaveButton.addEventListener("click", function() {
+    saveMidiFile(editorMidiPayload(), setMidiStatus);
+});
+
 // タイトル欄でEnterを押したら、改行せずに編集を終える
 titleInput.addEventListener("keydown", function(event) {
     if (event.key === "Enter") {
@@ -1425,6 +1814,22 @@ function openNewProgressionEditor() {
     loadRecommendations();
 }
 
+// ホーム画面のタイトル下に、MIDIの結果を表示する
+let homeMidiStatusTimer = null;
+
+function setHomeMidiStatus(message, isError = false) {
+    const status = document.getElementById("home-midi-status");
+    clearTimeout(homeMidiStatusTimer);
+    status.textContent = message;
+    status.classList.toggle("is-error", isError);
+
+    if (message) {
+        homeMidiStatusTimer = setTimeout(function() {
+            status.textContent = "";
+        }, 6000);
+    }
+}
+
 function loadProgressions(){
     document.getElementById("saved-list").innerHTML = "";
     fetch("http://localhost:8000/progressions")
@@ -1443,6 +1848,7 @@ function loadProgressions(){
                     <td class="table-data">${item.created_at}</td>
                     <td class="table-data">
                         <div class="action-buttons">
+                            <button type="button" class="midi-row-btn" data-id="${item.id}" draggable="${Array.isArray(item.chords)}" title="DAWへドラッグ（1コード＝1小節）">♪ MIDI</button>
                             <button type="button" class="edit-progression-btn" data-id="${item.id}">✎ 編集</button>
                             <button type="button" class="delete-btn" data-id="${item.id}" aria-label="削除">🗑️</button>
                         </div>
@@ -1460,6 +1866,41 @@ function loadProgressions(){
                     openProgressionForEditing(selectedItem);
                 });
             });
+
+                // 一覧の「MIDI」ボタン：その行の進行をDAWへドラッグする
+                document.querySelectorAll(".midi-row-btn").forEach(function(btn){
+                    const id = Number(btn.dataset.id);
+                    const rowItem = data.find(function(item) {
+                        return item.id === id;
+                    });
+
+                    if (!Array.isArray(rowItem.chords)) {
+                        btn.disabled = true;
+                        btn.title = "旧形式のデータのため書き出せません";
+                        return;
+                    }
+
+                    btn.addEventListener("dragstart", function(event) {
+                        beginMidiDrag(
+                            event,
+                            buildMidiPayload(rowItem.title, rowItem.chords),
+                            btn,
+                            function(message, isError) {
+                                const label = rowItem.title || "無題";
+                                setHomeMidiStatus(`${label}：${message}`, isError);
+                            }
+                        );
+                    });
+
+                    btn.addEventListener("dragend", function() {
+                        endMidiDrag(btn);
+                    });
+
+                    // クリックしたときは使い方を案内する
+                    btn.addEventListener("click", function() {
+                        setHomeMidiStatus("「♪ MIDI」ボタンをDAWのトラック欄へドラッグしてください");
+                    });
+                });
 
                 document.querySelectorAll(".delete-btn").forEach(function(btn){
                 btn.addEventListener("click",function(){
@@ -1722,6 +2163,8 @@ function centerEnteringChord(button) {
 // enteringIndex: 追加されるセルのインデックス
 // セルが追加されたときも再読み込みされる
 function renderProgression(enteringIndex = null){
+    updateMidiAvailability();
+
     // 再描画前の視点を保存する
     const scrollLeftBeforeRender = chordTrack.scrollLeft;
 

@@ -6,10 +6,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="style.css" />
     <title>Chordeley</title>
+    <!-- 画面が表示される前にテーマを決め、白→黒のちらつきを防ぐ -->
+    <script>
+      (function () {
+        var theme = null;
+        try {
+          theme = localStorage.getItem("chordeley-theme");
+        } catch (e) {}
+        if (theme !== "light" && theme !== "dark") {
+          theme = window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="home">
         <div id ="contentsbar">
+            <button type="button" class="theme-toggle" aria-label="ダークモード切り替え"></button>
         </div>
         <div id = "sidebar">
             <button id="add">+ 新しく進行を追加</button>
@@ -17,6 +33,7 @@
         <div id = "main">
             <div id = "home-main-head">
                 <h1>Chordeley</h1>
+                <p id="home-midi-status" class="midi-status home-midi-status" aria-live="polite"></p>
                 <table id = "home-main-table">
                     <thead>
                         <tr class = "table-header">
@@ -39,6 +56,7 @@
         <!--画面上部-->
         <header class="edit-header">
             <button type="button" id="back-btn">←一覧へ戻る</button>
+            <button type="button" class="theme-toggle" aria-label="ダークモード切り替え"></button>
         </header>
 
         <!--作成画面全体-->
@@ -120,9 +138,51 @@
 
                     <button type="button" id="delete-cell-btn">選択中のセルを削除</button>
 
+                    <!-- MIDI書き出し：ここをDAWへドラッグする（1コード＝1小節） -->
+                    <div class="midi-export">
+                        <div
+                            id="midi-drag-area"
+                            class="midi-drag-area"
+                            draggable="true"
+                            title="DAWへドラッグ（1コード＝1小節）"
+                        >
+                            <span class="midi-drag-label">MIDI</span>
+                            <span class="midi-drag-hint">DAWへドラッグ</span>
+                        </div>
+                        <button type="button" id="midi-save-btn" class="midi-save-btn" title="ダウンロードフォルダに .mid を保存">保存</button>
+                        <!-- ボイシング：音の高さの並べ方（VST と同じ4種類）と、和音を置く音域 -->
+                        <div class="midi-voicing" title="音域 C3〜B3 の例&#10;積み上げ：ルートから上に積む（Am = A3 C4 E4）&#10;高さをそろえる：どのコードも C3〜B3 に入れる（Am = C3 E3 A3）&#10;なめらかにつなぐ：前のコードから動く音が一番少ない形（C→G = C3 E3 G3 → B2 D3 G3）&#10;広げる：そろえた形の上から2番目の音を1オクターブ下げる（C = E2 C3 G3）">
+                            <span class="midi-voicing-label">ボイシング</span>
+                            <select id="voicing-select" aria-label="ボイシング">
+                                <option value="stack">積み上げ</option>
+                                <option value="close">高さをそろえる</option>
+                                <option value="smooth">なめらかにつなぐ</option>
+                                <option value="open">広げる</option>
+                            </select>
+                            <span class="midi-voicing-label" title="和音を置く高さ（Studio One の呼び方。C3 = 60）。ベース音は C1〜B1 のまま">音域</span>
+                            <select id="register-select" aria-label="音域">
+                                <option value="48">C2〜B2</option>
+                                <option value="60" selected>C3〜B3</option>
+                                <option value="72">C4〜B4</option>
+                            </select>
+                            <!-- ベース音：ルートを一番下（C1〜B1）に1つ足す -->
+                            <label class="midi-bass-toggle" title="ルートを1オクターブ下に足して、いつも一番下に置く（例：Am → A1 ＋ 和音）">
+                                <input type="checkbox" id="bass-toggle" />
+                                <span>ベース音</span>
+                            </label>
+                        </div>
+                        <span id="midi-status" class="midi-status" aria-live="polite"></span>
+                    </div>
+
                     <div id="chord-track" class="chord-track"></div>
 
                     <section class="chord-edit-strip" aria-label="コード編集">
+                    <!-- よく使うコード：押すと Third・Fifth・Seventh・Tension をまとめて設定（Root はそのまま） -->
+                    <div class="compact-control quality-presets">
+                        <label>よく使うコード</label>
+                        <div class="single-choice-group" id="quality-preset-group"></div>
+                    </div>
+
                     <div class="compact-control">
                         <label for="root-select">Root</label>
                         <select id="root-select">

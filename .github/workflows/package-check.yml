@@ -1,0 +1,61 @@
+# アプリを Chordeley.exe にまとめられるか、入れた exe が起動して推薦・保存できるかを GitHub の Windows で確かめる
+# （推薦モデルは GitHub にある best_model だけで確かめる。他の PC に入れる本番の zip は、自分の PC で make_package.bat を実行して作る）
+# ※ Windows PowerShell 5.1 は、ここに直接書いた日本語を読み違えるので、日本語を含む手順は BOM 付きの .ps1 ファイルに置く
+name: Package check (Windows)
+
+on:
+  push:
+    paths:
+      - "main.py"
+      - "api.py"
+      - "database.py"
+      - "app_paths.py"
+      - "midi_export.py"
+      - "chord_model/*.py"
+      - "static/**"
+      - "tools/package/**"
+      - "make_package.bat"
+      - ".github/workflows/package-check.yml"
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # 本物の VST は別のリポジトリで作るので、ここでは同じ形の偽物（呼ばれたら印のファイルを書くだけ）を使う
+      - name: 確認用の VST（偽物）を用意する
+        shell: powershell
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "fake-vst\Chordeley"
+          New-Item -ItemType Directory -Force -Path (Join-Path $dir "Chordeley.vst3") | Out-Null
+          Set-Content -Path (Join-Path $dir "Chordeley.vst3\dummy.txt") -Value "dummy"
+          Set-Content -Path (Join-Path $dir "install.ps1") -Value 'param([string]$UserAppData) Set-Content -Path (Join-Path $env:RUNNER_TEMP "vst-installed.txt") -Value $UserAppData'
+          Compress-Archive -Path $dir -DestinationPath (Join-Path $env:RUNNER_TEMP "Chordeley-Windows.zip")
+
+      - name: パッケージを作る
+        shell: powershell
+        run: .\tools\package\make_package.ps1 -VstZip (Join-Path $env:RUNNER_TEMP "Chordeley-Windows.zip") -Python (Get-Command python).Source
+
+      - name: 入れる
+        shell: powershell
+        run: .\dist\Chordeley-Package\install.ps1 -NoPause
+
+      - name: 起動して、画面・推薦・保存・MIDI を確かめる
+        shell: powershell
+        run: .\tools\package\check_installed.ps1 -VstMarker (Join-Path $env:RUNNER_TEMP "vst-installed.txt")
+
+      # ダウンロードした zip を展開し、install.bat を使わずに exe を直接起動したときと同じ条件
+      - name: 展開したフォルダから直接起動しても画面が開くか（インターネットから来た印付き）
+        shell: powershell
+        run: .\tools\package\check_unpacked.ps1
+
+      - name: zip の大きさ
+        shell: powershell
+        run: Get-Item .\dist\Chordeley-Package.zip | Select-Object Name, @{ n = "MB"; e = { [math]::Round($_.Length / 1MB) } }
