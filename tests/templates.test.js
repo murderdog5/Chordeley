@@ -4,16 +4,16 @@ const assert = require("assert");
 const path = require("path");
 const t = require(path.join(__dirname, "..", "static", "templates.js"));
 
-// 確認しやすい名前にする。例：{root:"A", third:"min", seventh:"min7"} → "Am7"
+// 確認しやすい名前にする。例：{root:"A", third:"min", seventh:"min7"} → "Am7"、Bm7b5 → "Bm7b5"
 function label(chord) {
     let name = chord.root;
     if (chord.third === "min" && chord.fifth === "dim" && chord.seventh === "none") name += "dim";
     else if (chord.third === "min") name += "m";
     else if (chord.third === "sus2" || chord.third === "sus4") name += chord.third;
-    if (chord.third !== "min" && chord.fifth === "dim") name += "(b5)";
-    if (chord.fifth === "aug") name += "(#5)";
     if (chord.seventh === "maj7") name += "M7";
     if (chord.seventh === "min7") name += "7";
+    if (chord.fifth === "dim" && !(chord.third === "min" && chord.seventh === "none")) name += "b5";
+    if (chord.fifth === "aug") name += "#5";
     if (chord.tensions.length) name += `(${chord.tensions.join(",")})`;
     return name;
 }
@@ -61,11 +61,11 @@ for (const tonic of t.TEMPLATE_ROOT_NAMES) {
 // ---- 同主調への置き換え（C メジャーのコード1つ → C マイナー） ----
 const minorCases = [
     [make("C"), "Cm"],
-    [make("D", "min"), "Ddim"],                       // ii → ii°
-    [make("E", "min"), "Eb"],                         // iii → bIII
-    [make("G", "maj", "min7"), "Gm7"],                // V7 → vm7
-    [make("B", "min", "min7", "dim"), "Bb7"],         // viiø7 → bVII7
-    [make("C", "maj", "maj7"), "Cm7"],                // IM7 → im7
+    [make("D", "min"), "Ddim"],                       // D F A → D F Ab
+    [make("E", "min"), "Eb"],                         // E G B → Eb G Bb
+    [make("G", "maj", "min7"), "Gm7"],                // G B D F → G Bb D F
+    [make("B", "min", "min7", "dim"), "Bb7"],         // B D F A → Bb D F Ab
+    [make("C", "maj", "maj7"), "Cm7"],                // C E G B → C Eb G Bb
     [make("C", "maj", "none", "perfect", ["9"]), "Cm(9)"],
     [make("G", "maj", "none", "perfect", ["9"]), "Gm(b9)"],   // G に足した A は Ab になる
     [make("E", "maj", "min7"), "Eb7"],                // 音階の外（G#）を含む → ルートだけ下げる
