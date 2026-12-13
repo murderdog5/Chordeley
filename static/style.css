@@ -1,7 +1,120 @@
+/*===テーマ（配色）の変数===
+  ライト：:root の値
+  ダーク：html に data-theme="dark" が付いたときの値 */
+:root {
+    color-scheme: light;
+
+    --text: rgb(30, 30, 30);
+    --bg-main: rgb(255, 255, 255);
+    --bg-page: rgb(247, 250, 249);
+    --bg-sidebar: rgb(228, 228, 228);
+    --bg-contentsbar: rgb(15, 37, 35);
+    --surface: white;
+    --border: rgb(210, 220, 217);
+    --border-soft: rgb(220, 230, 227);
+
+    --accent: rgb(67, 124, 110);
+    --on-accent: white;
+    --accent-soft: rgba(220, 245, 238, 0.3);
+    --accent-light-text: rgba(220, 245, 238, 1);
+    --accent-border: rgba(67, 124, 110, 0.4);
+
+    --table-header-bg: rgb(59, 59, 59);
+    --table-header-text: rgb(255, 255, 255);
+
+    --edit-btn-border: rgb(157, 205, 193);
+    --edit-btn-bg: rgb(231, 246, 242);
+    --edit-btn-text: rgb(51, 112, 97);
+    --edit-btn-hover: rgb(211, 238, 231);
+
+    --danger-btn-border: rgb(236, 184, 190);
+    --danger-btn-bg: rgb(255, 239, 241);
+    --danger-btn-hover: rgb(255, 221, 225);
+    --danger: rgb(180, 80, 80);
+    --danger-text: rgb(160, 60, 60);
+
+    --rec-border: rgb(126, 177, 164);
+    --rec-bg: rgb(244, 252, 249);
+    --rec-text: rgb(51, 106, 92);
+    --rec-hover: rgb(226, 244, 238);
+    --rec-box-border: rgb(179, 211, 203);
+    --error-text: rgb(165, 85, 85);
+    --accent-strong-text: rgb(51, 106, 92);
+    --control-border: rgb(170, 200, 193);
+    --surface-translucent: rgba(255, 255, 255, 0.72);
+    --strip-bg: rgba(247, 251, 249, 0.7);
+    --input-bg: rgb(250, 253, 252);
+    --input-text: rgb(35, 82, 70);
+    --save-error-text: rgb(150, 60, 60);
+
+    --shuffle-border: rgb(118, 133, 190);
+    --shuffle-bg: rgb(246, 247, 255);
+    --shuffle-text: rgb(55, 69, 130);
+    --shuffle-hover: rgb(232, 235, 252);
+    --accent-faint: rgba(67, 124, 110, 0.48);
+    --accent-muted: rgba(67, 124, 110, 0.72);
+}
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+
+    --text: rgb(225, 232, 230);
+    --bg-main: rgb(20, 24, 23);
+    --bg-page: rgb(16, 20, 19);
+    --bg-sidebar: rgb(30, 36, 35);
+    --bg-contentsbar: rgb(8, 20, 19);
+    --surface: rgb(26, 32, 31);
+    --border: rgb(52, 64, 61);
+    --border-soft: rgb(44, 54, 52);
+
+    --accent: rgb(108, 186, 166);
+    --on-accent: rgb(14, 28, 25);
+    --accent-soft: rgba(108, 186, 166, 0.12);
+    --accent-light-text: rgb(14, 28, 25);
+    --accent-border: rgba(108, 186, 166, 0.4);
+
+    --table-header-bg: rgb(38, 46, 44);
+    --table-header-text: rgb(225, 232, 230);
+
+    --edit-btn-border: rgb(62, 112, 100);
+    --edit-btn-bg: rgb(28, 50, 45);
+    --edit-btn-text: rgb(150, 212, 196);
+    --edit-btn-hover: rgb(36, 64, 57);
+
+    --danger-btn-border: rgb(128, 68, 76);
+    --danger-btn-bg: rgb(56, 30, 34);
+    --danger-btn-hover: rgb(76, 38, 44);
+    --danger: rgb(200, 100, 100);
+    --danger-text: rgb(235, 140, 140);
+
+    --rec-border: rgb(72, 132, 117);
+    --rec-bg: rgb(26, 44, 40);
+    --rec-text: rgb(165, 222, 207);
+    --rec-hover: rgb(34, 58, 52);
+    --rec-box-border: rgb(62, 100, 91);
+    --error-text: rgb(235, 140, 140);
+    --accent-strong-text: rgb(165, 222, 207);
+    --control-border: rgb(62, 100, 91);
+    --surface-translucent: rgba(26, 32, 31, 0.72);
+    --strip-bg: rgba(22, 28, 27, 0.7);
+    --input-bg: rgb(22, 28, 27);
+    --input-text: rgb(205, 232, 225);
+    --save-error-text: rgb(235, 140, 140);
+
+    --shuffle-border: rgb(96, 108, 170);
+    --shuffle-bg: rgb(32, 35, 56);
+    --shuffle-text: rgb(180, 190, 240);
+    --shuffle-hover: rgb(42, 46, 74);
+    --accent-faint: rgba(108, 186, 166, 0.55);
+    --accent-muted: rgba(108, 186, 166, 0.85);
+}
+
 /*===body===*/
 body {
     margin: 0;
     padding: 0;
+    background-color: var(--bg-main);
+    color: var(--text);
 }
 
 /*===書式===*/
@@ -18,16 +131,17 @@ h1{
 
 /*===コンテンツバー===*/
 #contentsbar{
-    background-color: rgb(15, 37, 35);
+    background-color: var(--bg-contentsbar);
     width: 50px;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
+    align-items: center;
 }
 
 /*===サイドバー===*/
 #sidebar{
-    background-color: rgb(228, 228, 228);
+    background-color: var(--bg-sidebar);
     width: 220px;
     display: flex;
     flex-direction: column;
@@ -53,7 +167,7 @@ h1{
 
 /*===記録した進行の表示範囲===*/   
 #main{
-    background-color: rgb(255, 255, 255);
+    background-color: var(--bg-main);
     flex: 1;  
     display: flex;
     flex-direction: column;
@@ -65,8 +179,8 @@ h1{
     border-collapse: collapse;
 }
 .table-header{
-    color: rgb(255, 255, 255);
-    background-color: rgb(59, 59, 59);
+    color: var(--table-header-text);
+    background-color: var(--table-header-bg);
     border-left: 1px solid rgba(255, 255, 255, 0.5);
     border-right: 1px solid rgba(255, 255, 255, 0.5);
 }
@@ -79,6 +193,12 @@ h1{
     align-items: center;
     justify-content: center;
     gap: 8px;
+}
+
+/* 一覧のボタンは文字を折り返さない（「✎ 編集」が2行にならないように） */
+.action-buttons button {
+    flex-shrink: 0;
+    white-space: nowrap;
 }
 
 .edit-progression-btn,
@@ -100,20 +220,65 @@ h1{
         box-shadow 150ms ease;
 }
 
+/* 一覧の「MIDI」ボタン（DAWへドラッグする） */
+.midi-row-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 34px;
+    padding: 0 12px;
+
+    border: 2px dashed var(--accent);
+    border-radius: 999px;
+    background-color: var(--accent-soft);
+    color: var(--accent);
+
+    font-size: 14px;
+    cursor: grab;
+
+    transition:
+        transform 150ms ease,
+        background-color 150ms ease;
+}
+
+.midi-row-btn:hover {
+    transform: translateY(-2px) scale(1.03);
+    background-color: var(--surface);
+}
+
+.midi-row-btn.is-dragging {
+    cursor: grabbing;
+    border-style: solid;
+}
+
+.midi-row-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* ホーム画面のMIDI結果表示（タイトルの下） */
+.home-midi-status {
+    max-width: none;
+    min-height: 18px;
+    margin: -18px 30px 10px;
+}
+
 .edit-progression-btn {
     padding: 0 14px;
 
-    border: 1px solid rgb(157, 205, 193);
-    background-color: rgb(231, 246, 242);
-    color: rgb(51, 112, 97);
+    border: 1px solid var(--edit-btn-border);
+    background-color: var(--edit-btn-bg);
+    color: var(--edit-btn-text);
 }
 
 .delete-btn {
     width: 34px;
     padding: 0;
 
-    border: 1px solid rgb(236, 184, 190);
-    background-color: rgb(255, 239, 241);
+    border: 1px solid var(--danger-btn-border);
+    background-color: var(--danger-btn-bg);
 }
 
 .edit-progression-btn:hover,
@@ -123,11 +288,11 @@ h1{
 }
 
 .edit-progression-btn:hover {
-    background-color: rgb(211, 238, 231);
+    background-color: var(--edit-btn-hover);
 }
 
 .delete-btn:hover {
-    background-color: rgb(255, 221, 225);
+    background-color: var(--danger-btn-hover);
 }
 
 .edit-progression-btn:active,
@@ -137,17 +302,17 @@ h1{
 /**/
 
 .title {
-    color: rgba(67, 124, 110, 1);
+    color: var(--accent);
     font-size: 48px;
     font-family: "Times New Roman";
-    background-color: rgba(220, 245, 238, 0.3);
-    border: 2px solid rgba(67, 124, 110, 1);
+    background-color: var(--accent-soft);
+    border: 2px solid var(--accent);
     padding: 20px;
     border-radius: 50px;
 }
 
 h2 {
-    color: rgba(67, 124, 110, 1);
+    color: var(--accent);
     font-size: 30px;
     margin-left: 20px;
     margin-top: 20px;
@@ -164,8 +329,8 @@ h2 {
     flex-direction: column;
     width: 50%;
     height: 100vh;
-    background-color: rgba(220, 245, 238, 0.3);
-    border: 2px solid rgba(67, 124, 110, 1);
+    background-color: var(--accent-soft);
+    border: 2px solid var(--accent);
     border-radius: 50px;
 }
 
@@ -173,11 +338,11 @@ h2 {
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: rgba(220, 245, 238, 0.3);
+    background-color: var(--accent-soft);
     border: 2px solid rgba(67, 124, 110, 0.5);
     font-size: 30px;
     font-family: "Times New Roman";
-    color: rgba(67, 124, 110, 1);
+    color: var(--accent);
     border-radius: 50%;
     width: 60px;
     height: 60px;
@@ -186,9 +351,9 @@ h2 {
 }
 
 .chord-btn:hover{
-    background-color:rgb(67, 124, 110, 1);
+    background-color:var(--accent);
     border: 2px solid rgb(65, 129, 112);
-    color: rgba(220, 245, 238, 1);
+    color: var(--accent-light-text);
 }
 
 .quality-btn {
@@ -197,19 +362,19 @@ h2 {
     justify-content: center;
     border-radius: 999px; 
     padding: 8px 16px; 
-    background-color: rgba(220, 245, 238, 0.3);
+    background-color: var(--accent-soft);
     border: 2px solid rgba(67, 124, 110, 0.5);
     font-size: 25px;
     font-family: "Times New Roman";
-    color: rgba(67, 124, 110, 1);
+    color: var(--accent);
     cursor: pointer;
     transition: background-color 0.3s, color 0.3s, border 0.3s;
 }
 
 .quality-btn:hover{
-    background-color:rgb(67, 124, 110, 1);
+    background-color:var(--accent);
     border: 2px solid rgb(65, 129, 112);
-    color: rgba(220, 245, 238, 1);
+    color: var(--accent-light-text);
 }
 
 .tension-btn {
@@ -218,19 +383,19 @@ h2 {
     justify-content: center;
     border-radius: 999px; 
     padding: 8px 16px; 
-    background-color: rgba(220, 245, 238, 0.3);
+    background-color: var(--accent-soft);
     border: 2px solid rgba(67, 124, 110, 0.5);
     font-size: 25px;
     font-family: "Times New Roman";
-    color: rgba(67, 124, 110, 1);
+    color: var(--accent);
     cursor: pointer;
     transition: background-color 0.3s, color 0.3s, border 0.3s;
 }
 
 .tension-btn:hover{
-    background-color:rgb(67, 124, 110, 1);
+    background-color:var(--accent);
     border: 2px solid rgb(65, 129, 112);
-    color: rgba(220, 245, 238, 1);
+    color: var(--accent-light-text);
 }
 
 .save-btn {
@@ -239,19 +404,19 @@ h2 {
     justify-content: center;
     border-radius: 999px; 
     padding: 8px 16px; 
-    background-color: rgba(220, 245, 238, 0.3);
+    background-color: var(--accent-soft);
     border: 2px solid rgba(67, 124, 110, 0.5);
     font-size: 25px;
     font-family: "Times New Roman";
-    color: rgba(67, 124, 110, 1);
+    color: var(--accent);
     cursor: pointer;
     transition: background-color 0.3s, color 0.3s, border 0.3s;
 }
 
 .save-btn:hover{
-    background-color:rgb(67, 124, 110, 1);
+    background-color:var(--accent);
     border: 2px solid rgb(65, 129, 112);
-    color: rgba(220, 245, 238, 1);
+    color: var(--accent-light-text);
 }
 
 
@@ -264,8 +429,8 @@ h2 {
 
 .selected {
     transition: background-color 0.3s, color 0.3s, border 0.3s;
-    background-color: rgb(67, 124, 110);
-    color: rgba(220, 245, 238, 1);
+    background-color: var(--accent);
+    color: var(--accent-light-text);
     border: 2px solid rgb(65, 129, 112);
 }
 
@@ -275,7 +440,7 @@ h2 {
 /* 編集画面全体 */
 #edit-page {
     min-height: 100vh;
-    background-color: rgb(247, 250, 249);
+    background-color: var(--bg-page);
 }
 
 /* 画面上部の欄 */
@@ -283,17 +448,17 @@ h2 {
     display: flex;
     align-items: center;
     padding: 10px 24px;
-    background-color: white;
-    border-bottom: 1px solid rgb(210, 220, 217);
+    background-color: var(--surface);
+    border-bottom: 1px solid var(--border);
 }
 
 #back-btn {
     height: 34px;
     padding: 0 12px;
-    border: 1px solid rgb(170, 200, 193);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
-    background-color: white;
-    color: rgb(51, 106, 92);
+    background-color: var(--surface);
+    color: var(--accent-strong-text);
     cursor: pointer;
     transition:
         border-color 150ms,
@@ -302,17 +467,17 @@ h2 {
 }
 
 #back-btn:hover {
-    border-color: rgb(67, 124, 110);
-    background-color: rgb(67, 124, 110);
-    color: white;
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--on-accent);
 }
 
 /* メインの表示欄全体 */
 .chord-stage {
     position: relative;
     margin: 14px 24px 12px;
-    background-color: white;
-    border: 2px solid rgba(67, 124, 110, 0.4);
+    background-color: var(--surface);
+    border: 2px solid var(--accent-border);
     border-radius: 24px;
     overflow: hidden;
 }
@@ -324,8 +489,8 @@ h2 {
     justify-content: space-between;
     gap: 14px;
     padding: 9px 18px;
-    border-bottom: 1px solid rgb(220, 230, 227);
-    color: rgb(67, 124, 110);
+    border-bottom: 1px solid var(--border-soft);
+    color: var(--accent);
 }
 
 .stage-controls {
@@ -345,16 +510,16 @@ h2 {
 
 .recommendation-controls select {
     height: 32px;
-    border: 1px solid rgb(170, 200, 193);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
-    background-color: white;
-    color: rgb(51, 106, 92);
+    background-color: var(--surface);
+    color: var(--accent-strong-text);
     padding: 0 9px;
 }
 
 .recommendation-controls input[type="range"] {
     width: 110px;
-    accent-color: rgb(67, 124, 110);
+    accent-color: var(--accent);
 }
 
 #gamma-value {
@@ -369,17 +534,17 @@ h2 {
     flex-direction: row;
     gap: 8px;
     font-size: 13px;
-    color: rgb(67, 124, 110);
+    color: var(--accent);
 }
 
 .template-controls select,
 .recommendation-shuffle-btn {
     height: 32px;
     padding: 0 10px;
-    border: 1px solid rgb(170, 200, 193);
+    border: 1px solid var(--control-border);
     border-radius: 8px;
-    background-color: white;
-    color: rgb(51, 106, 92);
+    background-color: var(--surface);
+    color: var(--accent-strong-text);
     font-size: 13px;
     cursor: pointer;
     transition:
@@ -394,12 +559,12 @@ h2 {
 
 .template-controls select:hover,
 .recommendation-shuffle-btn:hover {
-    border-color: rgb(67, 124, 110);
+    border-color: var(--accent);
 }
 
 .recommendation-shuffle-btn:hover {
-    background-color: rgb(67, 124, 110);
-    color: white;
+    background-color: var(--accent);
+    color: var(--on-accent);
 }
 
 /* 見た目はタイトル文字のまま、クリックすると編集できる */
@@ -418,7 +583,7 @@ h2 {
 /* タイトルが空のときだけ案内の文字を表示する */
 .editable-stage-title:empty::before {
     content: attr(data-placeholder);
-    color: rgba(67, 124, 110, 0.48);
+    color: var(--accent-faint);
     font-size: 18px;
     font-weight: 700;
     pointer-events: none;
@@ -478,11 +643,11 @@ h2 {
     width: var(--chord-width);
     height: var(--chord-height);
 
-    border: 3px solid rgb(67, 124, 110);
+    border: 3px solid var(--accent);
     border-radius: 18px;
 
-    background-color: white;
-    color: rgb(67, 124, 110);
+    background-color: var(--surface);
+    color: var(--accent);
     
     display: flex;
     flex-direction: column;
@@ -582,9 +747,9 @@ h2 {
     /* 配置上の大きさは変えず、見た目だけ拡大 */
     transform: scale(var(--selected-scale));
 
-    background-color: rgb(67, 124, 110);
-    color: white;
-    border-color: rgb(67, 124, 110);
+    background-color: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
 
     box-shadow:0 8px 20px rgba(67, 124, 110, 0.25);
 
@@ -676,7 +841,7 @@ h2 {
     bottom: calc(100% + 4px);
     transform: translateX(-50%);
 
-    color: rgba(67, 124, 110, 0.48);
+    color: var(--accent-faint);
     font-size: 13px;
     font-weight: 700;
     font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -699,10 +864,10 @@ h2 {
     align-items: center;
     justify-content: center;
 
-    border: 2px solid rgb(126, 177, 164);
+    border: 2px solid var(--rec-border);
     border-radius: 999px;
-    background-color: rgb(244, 252, 249);
-    color: rgb(51, 106, 92);
+    background-color: var(--rec-bg);
+    color: var(--accent-strong-text);
 
     font-family: "Times New Roman";
     font-size: 15px;
@@ -723,18 +888,18 @@ h2 {
 
 .floating-recommendation-cell:hover:not(:disabled) {
     transform: translateY(-2px) scale(1.06);
-    background-color: rgb(226, 244, 238);
+    background-color: var(--rec-hover);
     box-shadow: 0 8px 17px rgba(67, 124, 110, 0.24);
 }
 
 .floating-recommendations.is-shuffled .floating-recommendation-cell {
-    border-color: rgb(118, 133, 190);
-    background-color: rgb(246, 247, 255);
-    color: rgb(55, 69, 130);
+    border-color: var(--shuffle-border);
+    background-color: var(--shuffle-bg);
+    color: var(--shuffle-text);
 }
 
 .floating-recommendations.is-shuffled .floating-recommendation-cell:hover:not(:disabled) {
-    background-color: rgb(232, 235, 252);
+    background-color: var(--shuffle-hover);
     box-shadow: 0 8px 17px rgba(55, 69, 130, 0.22);
 }
 
@@ -754,17 +919,17 @@ h2 {
     min-height: 26px;
     padding: 2px 10px;
 
-    border: 1px solid rgb(179, 211, 203);
+    border: 1px solid var(--rec-box-border);
     border-radius: 999px;
-    background-color: white;
-    color: rgb(67, 124, 110);
+    background-color: var(--surface);
+    color: var(--accent);
 
     font-size: 13px;
     box-shadow: 0 4px 10px rgba(67, 124, 110, 0.12);
 }
 
 .floating-recommendations.has-error {
-    color: rgb(165, 85, 85);
+    color: var(--error-text);
 }
 
 .chord-edit-strip {
@@ -775,12 +940,17 @@ h2 {
     padding: 12px 14px 14px;
 
     border-top: 1px solid rgba(67, 124, 110, 0.18);
-    background-color: rgba(247, 251, 249, 0.7);
+    background-color: var(--strip-bg);
 }
 
 .compact-control,
 .tension-control {
     width: 100%;
+}
+
+/* よく使うコード：編集欄の上に横いっぱいで置く */
+.quality-presets {
+    grid-column: 1 / -1;
 }
 
 .compact-control,
@@ -791,7 +961,7 @@ h2 {
     min-width: 0;
     padding: 10px;
     border-radius: 14px;
-    background-color: rgba(255, 255, 255, 0.72);
+    background-color: var(--surface-translucent);
 }
 
 .compact-control label,
@@ -799,7 +969,7 @@ h2 {
 .input-group label,
 .template-controls label,
 .recommendation-controls label {
-    color: rgba(67, 124, 110, 0.72);
+    color: var(--accent-muted);
     font-size: 13px;
     font-weight: 700;
 }
@@ -824,10 +994,10 @@ h2 {
     height: 30px;
     padding: 0 10px;
 
-    border: 1px solid rgb(170, 200, 193);
+    border: 1px solid var(--control-border);
     border-radius: 999px;
-    background-color: white;
-    color: rgb(51, 106, 92);
+    background-color: var(--surface);
+    color: var(--accent-strong-text);
 
     font-size: 13px;
     white-space: nowrap;
@@ -841,16 +1011,16 @@ h2 {
 
 .single-choice-group button:hover,
 .tension-options label:hover {
-    border-color: rgb(67, 124, 110);
+    border-color: var(--accent);
     box-shadow: 0 4px 10px rgba(67, 124, 110, 0.1);
 }
 
 .single-choice-group button.is-selected,
 .tension-options label.is-selected,
 .tension-options label:has(input:checked) {
-    border-color: rgb(67, 124, 110);
-    background-color: rgb(67, 124, 110);
-    color: white;
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--on-accent);
 }
 
 .tension-options {
@@ -941,11 +1111,11 @@ h2 {
     align-items: center;
     justify-content: center;
 
-    border: 2px solid rgb(67, 124, 110);
+    border: 2px solid var(--accent);
     border-radius: 6px;
-    background-color: white;
+    background-color: var(--surface);
 
-    color: rgb(67, 124, 110);
+    color: var(--accent);
     font-size: 24px;
     line-height: 1;
 
@@ -959,8 +1129,8 @@ h2 {
 
 }
 .insert-cell-btn:hover {
-    background-color: rgb(67, 124, 110);
-    color: white;
+    background-color: var(--accent);
+    color: var(--on-accent);
 }
 
 /* 削除ボタン */
@@ -972,11 +1142,11 @@ h2 {
     height: 32px;
     padding: 8px 14px;
 
-    border: 1px solid rgb(180, 80, 80);
+    border: 1px solid var(--danger);
     border-radius: 6px;
-    background-color: white;
+    background-color: var(--surface);
 
-    color: rgb(160, 60, 60);
+    color: var(--danger-text);
     cursor: pointer;
 
     transition:
@@ -985,8 +1155,180 @@ h2 {
 }
 
 #delete-cell-btn:hover {
-    background-color: rgb(180, 80, 80);
+    background-color: var(--danger);
     color: white;
+}
+
+/*=====MIDI書き出し欄=====*/
+/* 右上の削除ボタンと左右対称になるよう、左上に置く */
+.midi-export {
+    position: absolute;
+    top: 108px;
+    left: 18px;
+    z-index: 3;
+
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* ドラッグする「MIDI」の札 */
+.midi-drag-area {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 84px;
+    height: 44px;
+    padding: 0 12px;
+    box-sizing: border-box;
+
+    border: 2px dashed var(--accent);
+    border-radius: 10px;
+    background-color: var(--accent-soft);
+    color: var(--accent);
+
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+
+    transition:
+        transform 150ms ease,
+        background-color 150ms ease;
+}
+
+.midi-drag-area:hover {
+    transform: translateY(-1px);
+    background-color: var(--surface);
+}
+
+.midi-drag-area:active,
+.midi-drag-area.is-dragging {
+    cursor: grabbing;
+    border-style: solid;
+}
+
+.midi-drag-area.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.midi-drag-label {
+    font-family: "Times New Roman";
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    line-height: 1.1;
+}
+
+.midi-drag-hint {
+    font-size: 10px;
+    line-height: 1.2;
+    color: var(--accent-muted);
+}
+
+/* ドラッグできない環境向けの保存ボタン */
+.midi-save-btn {
+    height: 32px;
+    padding: 0 12px;
+
+    border: 1px solid var(--control-border);
+    border-radius: 6px;
+    background-color: var(--surface);
+    color: var(--accent-strong-text);
+
+    cursor: pointer;
+    transition: background-color 150ms, color 150ms;
+}
+
+.midi-save-btn:hover {
+    background-color: var(--accent);
+    color: var(--on-accent);
+}
+
+/* ボイシングの切り替え（MIDI欄の右） */
+.midi-voicing {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.midi-voicing-label {
+    font-size: 12px;
+    color: var(--accent-muted);
+    white-space: nowrap;
+}
+
+/* ボイシングと音域：4つ・3つの選択肢なので、横に広がらないプルダウンにする（上のテンプレート欄と同じ形） */
+.midi-voicing select {
+    height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--accent-strong-text);
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 150ms;
+}
+
+.midi-voicing select:hover {
+    border-color: var(--accent);
+}
+
+/* ベース音のオン・オフ（押すと色が付く） */
+.midi-bass-toggle {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 10px;
+
+    border: 1px solid var(--control-border);
+    border-radius: 999px;
+    background-color: var(--surface);
+    color: var(--accent-strong-text);
+
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 150ms, background-color 150ms, color 150ms;
+}
+
+.midi-bass-toggle input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.midi-bass-toggle:hover {
+    border-color: var(--accent);
+}
+
+.midi-bass-toggle:has(input:checked) {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--on-accent);
+}
+
+.midi-bass-toggle:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.midi-status {
+    max-width: 320px;
+    font-size: 12px;
+    color: var(--accent-strong-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.midi-status.is-error {
+    color: var(--save-error-text);
 }
 
 .editor-layout {
@@ -1012,7 +1354,7 @@ h2 {
 
     border: 1px solid rgba(67, 124, 110, 0.22);
     border-radius: 14px;
-    background-color: rgba(255, 255, 255, 0.72);
+    background-color: var(--surface-translucent);
 }
 
 .input-group {
@@ -1029,10 +1371,10 @@ h2 {
     box-sizing: border-box;
     padding: 8px 11px;
 
-    border: 1px solid rgb(170, 200, 193);
+    border: 1px solid var(--control-border);
     border-radius: 10px;
-    background-color: rgb(250, 253, 252);
-    color: rgb(35, 82, 70);
+    background-color: var(--input-bg);
+    color: var(--input-text);
 
     font: inherit;
     outline: none;
@@ -1050,8 +1392,8 @@ h2 {
 
 .input-group input:focus,
 .input-group textarea:focus {
-    border-color: rgb(67, 124, 110);
-    background-color: white;
+    border-color: var(--accent);
+    background-color: var(--surface);
     box-shadow: 0 0 0 3px rgba(67, 124, 110, 0.12);
 }
 
@@ -1078,13 +1420,13 @@ h2 {
 
 .save-status.is-success {
     background-color: rgba(67, 124, 110, 0.1);
-    color: rgb(51, 106, 92);
+    color: var(--accent-strong-text);
 }
 
 .save-status.is-warning,
 .save-status.is-error {
     background-color: rgba(180, 80, 80, 0.1);
-    color: rgb(150, 60, 60);
+    color: var(--save-error-text);
 }
 
 @media (max-width: 900px) {
@@ -1095,4 +1437,40 @@ h2 {
     .save-section {
         gap: 12px;
     }
+}
+
+/*=====テーマ切り替えボタン=====*/
+.theme-toggle {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background-color: var(--surface);
+    color: var(--text);
+
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+
+    transition: transform 150ms ease;
+}
+
+.theme-toggle:hover {
+    transform: scale(1.08);
+}
+
+/* ホーム画面：左端の細いバーの上部に置く */
+#contentsbar .theme-toggle {
+    margin-top: 16px;
+}
+
+/* 編集画面：上部の欄の右端に置く */
+.edit-header .theme-toggle {
+    margin-left: auto;
 }

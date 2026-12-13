@@ -2,7 +2,10 @@ import sqlite3
 import json
 from datetime import datetime
 
-DB_PATH = "chordeley.db"
+from app_paths import FROZEN, data_dir
+
+# 開発中は今いるフォルダの chordeley.db（これまでと同じ）。Chordeley.exe では %APPDATA%\Chordeley\chordeley.db
+DB_PATH = str(data_dir() / "chordeley.db") if FROZEN else "chordeley.db"
 
 def init_db():
     conn = sqlite3.connect(DB_PATH)

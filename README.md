@@ -5,7 +5,7 @@
 ## 主な機能
 
 - **コード進行の編集**：セル単位で追加・削除。Root / Third / Fifth / Seventh / Tension をボタンで指定し、テンションは複数選択できます。
-- **テンプレート挿入**：カノン・小室・王道・丸サ進行を選択位置に追加できます。
+- **テンプレート挿入**：カノン・小室・王道・丸サ進行を選択位置に追加できます。入れるキーはメジャー（C〜B）とマイナー（Cm〜Bm）から選べます。マイナーは同じ主音の短調に置き換えます（例：Cm のカノン → Cm Gm Ab Eb Fm Cm Fm Gm）。選んだキーは次に開いたときも残ります。
 - **置き換え候補の推薦**：選択したセルの上に3候補を表示し、クリックで反映。ルートの固定、モデルの切り替え、候補の再抽選に対応しています。
 - **進行の管理**：タイトル・キー・タグ・概要とともにSQLiteへ保存し、一覧から再編集・削除できます。空白コードがある場合は保存を止め、画面内に警告を表示します。
 
@@ -96,6 +96,34 @@ chord_model/artifacts/pitch12_full_v1_epoch2/
 ```
 
 アプリはここに配置した重みを読み込みます。実験側の学習結果は自動反映されません。モデルの読み込み状態は `GET http://127.0.0.1:8000/recommend/models` で確認できます。Pitch12の重みを読み込めない場合は、構成音に基づくルール式の推薦へ切り替わります。
+
+## 他の PC で使う（パッケージ）
+
+アプリと VST を1つの zip にまとめ、Python を入れていない PC でも使えるようにします。
+
+### 作る（自分の PC で）
+
+1. [chordeley-vst の Actions](https://github.com/murderdog5/chordeley-vst/actions) の一番上の実行結果を開き、下の Artifacts から `Chordeley-Windows` をダウンロードする
+2. プロジェクトのルートディレクトリで次を実行する（初回は部品のダウンロードで 10 分ほどかかる）
+
+```powershell
+.\make_package.bat
+```
+
+3. `dist\Chordeley-Package.zip` ができる
+   - 中身：アプリ（`App\Chordeley\Chordeley.exe`。推薦モデルも入る）、VST、`install.bat`、`README.txt`
+   - VST はダウンロードフォルダの一番新しい `Chordeley-Windows*.zip` を使う。別の場所なら `.\make_package.bat -VstZip （zip の場所）`
+   - 推薦モデルは `chord_model/artifacts` から必要なファイルだけ入れる。ないモデルは黄色で「入れない」と表示され、他の PC では選べない
+   - PyTorch は GPU なしの版を使う（どの PC でも動き、サイズも小さい）。作業用の Python は `build\package-venv` に別に作るので、いつもの `.venv` は変わらない
+
+### 入れる（他の PC で）
+
+1. zip をコピーして「すべて展開」
+2. `install.bat` をダブルクリック →「はい」（管理者の許可）
+3. デスクトップの「Chordeley」で起動する
+   - アプリは `C:\Program Files\Chordeley` に入る
+   - 保存した進行は `%APPDATA%\Chordeley\chordeley.db`（開発中の `python main.py` はこれまで通りルートの `chordeley.db`）
+   - Studio One 連携は、その PC でも loopMIDI と外部デバイス「Chordeley Link」の設定が1回必要（zip の README.txt に手順）
 
 ## 現在の制約
 
