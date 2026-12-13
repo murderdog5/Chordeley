@@ -13,6 +13,7 @@ on:
       - "midi_export.py"
       - "chord_model/*.py"
       - "static/**"
+      - "tests/**"
       - "tools/package/**"
       - "make_package.bat"
       - ".github/workflows/package-check.yml"
@@ -28,6 +29,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      # テンプレートを各キー（メジャー・マイナー）に移したときのコード名を確かめる
+      - name: テンプレートの移調を確かめる
+        run: node tests/templates.test.js
 
       # 本物の VST は別のリポジトリで作るので、ここでは同じ形の偽物（呼ばれたら印のファイルを書くだけ）を使う
       - name: 確認用の VST（偽物）を用意する

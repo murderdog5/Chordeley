@@ -124,6 +124,40 @@
                             </div>
                             <div class="template-controls" aria-label="Template progressions">
                                 <label for="template-select">Add Template Progression</label>
+                                <select
+                                    id="template-key-select"
+                                    aria-label="テンプレートを入れるキー"
+                                    title="テンプレートを入れるキー。マイナーは同じ主音の短調に置き換える（例：Cm のカノン → Cm Gm Ab Eb Fm Cm Fm Gm）"
+                                >
+                                    <optgroup label="メジャー">
+                                        <option value="C" selected>C</option>
+                                        <option value="Db">Db</option>
+                                        <option value="D">D</option>
+                                        <option value="Eb">Eb</option>
+                                        <option value="E">E</option>
+                                        <option value="F">F</option>
+                                        <option value="F#">F#</option>
+                                        <option value="G">G</option>
+                                        <option value="Ab">Ab</option>
+                                        <option value="A">A</option>
+                                        <option value="Bb">Bb</option>
+                                        <option value="B">B</option>
+                                    </optgroup>
+                                    <optgroup label="マイナー">
+                                        <option value="Cm">Cm</option>
+                                        <option value="Dbm">Dbm</option>
+                                        <option value="Dm">Dm</option>
+                                        <option value="Ebm">Ebm</option>
+                                        <option value="Em">Em</option>
+                                        <option value="Fm">Fm</option>
+                                        <option value="F#m">F#m</option>
+                                        <option value="Gm">Gm</option>
+                                        <option value="Abm">Abm</option>
+                                        <option value="Am">Am</option>
+                                        <option value="Bbm">Bbm</option>
+                                        <option value="Bm">Bm</option>
+                                    </optgroup>
+                                </select>
                                 <select id="template-select" title="テンプレート進行をカーソル位置に追加">
                                     <option value="">テンプレートを追加</option>
                                     <option value="canon">カノン進行</option>
@@ -303,6 +337,7 @@
             </aside>
         </main>
     </div>
+    <script src="templates.js"></script>
     <script src="script.js"></script>
   </body>
 </html>

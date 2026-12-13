@@ -76,50 +76,10 @@ const gamma_value = document.getElementById("gamma-value");
 const recommend_root_select = document.getElementById("recommend-root-select");
 const shuffle_recommend_button = document.getElementById("shuffle-recommend-btn");
 const template_select = document.getElementById("template-select");
+const template_key_select = document.getElementById("template-key-select");
 const slot_choice_selects = [root_select, third_select, fifth_select, seventh_select];
 
-const progressionTemplates = {
-    canon: {
-        name: "カノン進行",
-        chords: [
-            { root: "C", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
-            { root: "G", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
-            { root: "A", third: "min", fifth: "perfect", seventh: "none", tensions: [] },
-            { root: "E", third: "min", fifth: "perfect", seventh: "none", tensions: [] },
-            { root: "F", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
-            { root: "C", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
-            { root: "F", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
-            { root: "G", third: "maj", fifth: "perfect", seventh: "none", tensions: [] }
-        ]
-    },
-    komuro: {
-        name: "小室進行",
-        chords: [
-            { root: "A", third: "min", fifth: "perfect", seventh: "none", tensions: [] },
-            { root: "F", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
-            { root: "G", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
-            { root: "C", third: "maj", fifth: "perfect", seventh: "none", tensions: [] }
-        ]
-    },
-    oudou: {
-        name: "王道進行",
-        chords: [
-            { root: "F", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
-            { root: "G", third: "maj", fifth: "perfect", seventh: "none", tensions: [] },
-            { root: "E", third: "min", fifth: "perfect", seventh: "none", tensions: [] },
-            { root: "A", third: "min", fifth: "perfect", seventh: "none", tensions: [] }
-        ]
-    },
-    marusa: {
-        name: "丸サ進行",
-        chords: [
-            { root: "F", third: "maj", fifth: "perfect", seventh: "maj7", tensions: [] },
-            { root: "E", third: "maj", fifth: "perfect", seventh: "min7", tensions: [] },
-            { root: "A", third: "min", fifth: "perfect", seventh: "min7", tensions: [] },
-            { root: "C", third: "maj", fifth: "perfect", seventh: "min7", tensions: [] }
-        ]
-    }
-};
+// テンプレート進行の中身と、キーへの移調は templates.js にある
 
 // どの入力項目が変わっても、選択中セルを即座に更新する
 root_select.addEventListener("change", updateSelectedChordFromControls);
@@ -157,6 +117,31 @@ if (template_select) {
         }
         insertTemplateProgression(template_select.value);
         template_select.value = "";
+    });
+}
+
+// テンプレートを入れるキー（"C"〜"B" はメジャー、"Cm"〜"Bm" はマイナー）。localStorage に覚える
+const TEMPLATE_KEY_STORAGE_KEY = "chordeley-template-key";
+
+function currentTemplateKey() {
+    return template_key_select ? template_key_select.value || "C" : "C";
+}
+
+if (template_key_select) {
+    try {
+        const savedTemplateKey = localStorage.getItem(TEMPLATE_KEY_STORAGE_KEY);
+        if (savedTemplateKey && template_key_select.querySelector(`option[value="${CSS.escape(savedTemplateKey)}"]`)) {
+            template_key_select.value = savedTemplateKey;
+        }
+    } catch (error) {
+        // 保存できない環境では毎回 C から
+    }
+    template_key_select.addEventListener("change", function() {
+        try {
+            localStorage.setItem(TEMPLATE_KEY_STORAGE_KEY, currentTemplateKey());
+        } catch (error) {
+            // 保存できなくても、この画面では切り替わる
+        }
     });
 }
 
@@ -293,13 +278,14 @@ function isBlankChord(chord) {
 
 function insertTemplateProgression(templateId) {
     const template = progressionTemplates[templateId];
+    const chordsInKey = templateChordsInKey(templateId, currentTemplateKey());
 
-    if (!template) {
+    if (!template || !chordsInKey) {
         return;
     }
 
     const insertIndex = Math.max(0, Math.min(selectedChordIndex, progression.length));
-    const templateChords = template.chords.map(cloneChord);
+    const templateChords = chordsInKey.map(cloneChord);
     const replaceCount = isBlankChord(progression[insertIndex]) ? 1 : 0;
 
     clearFloatingRecommendations();
@@ -309,7 +295,7 @@ function insertTemplateProgression(templateId) {
     renderProgression(insertIndex);
     loadRecommendations();
 
-    console.log(`${template.name}を追加しました:`, progression);
+    console.log(`${template.name}（キー ${currentTemplateKey()}）を追加しました:`, progression);
 }
 
 function blankChord() {
